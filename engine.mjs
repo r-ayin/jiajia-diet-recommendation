@@ -221,7 +221,7 @@ export function getMCPTools() {
   return [
     {
       name: 'getDietaryProfile',
-      description: '读取佳佳家的饭用户的饮食条件、健康标准、厨具清单、口味偏好、所在城市、顶部简介及小红书/YouTube 联网核验规则（改菜或推荐前务必先调用）',
+      description: '读取佳佳家的饭用户的饮食条件、健康标准、厨具清单、口味偏好、所在城市、顶部简介及核验规则，并自动附带实时天气、温度预警、24节气与当季养身建议（weatherAndSeason）',
       inputSchema: { type: 'object', properties: {} },
     },
     {
@@ -236,12 +236,12 @@ export function getMCPTools() {
     },
     {
       name: 'getState',
-      description: '读取当前完整饮食菜单、饮食档案、冰箱存货、用餐人数、饮食方向与自动汇总的采购清单',
+      description: '读取当前完整饮食菜单、饮食档案、冰箱存货、用餐人数、饮食方向与自动汇总的采购清单（自动附带实时天气、温度预警与 24 节气养身建议 weatherAndSeason）',
       inputSchema: { type: 'object', properties: {} },
     },
     {
       name: 'queryMeals',
-      description: '按关键词、星期、餐次或饮食标签筛选查询当前21餐菜品详情',
+      description: '按关键词、星期、餐次或饮食标签筛选查询当前21餐菜品详情（自动附带实时天气、温度预警与 24 节气养身建议 weatherAndSeason）',
       inputSchema: {
         type: 'object',
         properties: {
