@@ -92,8 +92,9 @@ export function inferIngredientMeta(name, customCatalog = null) {
 
 export const DEFAULT_DIETARY_PROFILE = {
   appName: '佳佳家的饭',
-  healthGoal: '坚持长期抗炎饮食：少糖低碳、低 GI、少油免油炸与重红油重辣，优选富含 Omega-3 的鱼虾、深色绿叶菜、菌菇、蓝莓、鲜百合、去皮白肉与豆制品。',
-  dinnerStandard: '晚餐零精制米面、清淡助眠低负荷（约 240–285 kcal/人），优选鱼虾、去皮鸡腿肉、嫩豆腐搭配春菜、霜打菠菜与鲜百合。',
+  location: { city: '杭州', lat: 30.2741, lon: 120.1551 },
+  healthGoal: '坚持长期抗炎饮食：少糖低碳、低 GI、少油免油炸与重红油重辣，优选富含 Omega-3 的鱼虾、深色绿叶菜、菌菇、鲜百合、去皮白肉、豆制品与应季低 GI 蔬果。',
+  dinnerStandard: '晚餐零精制米面、清淡助眠低负荷（约 240–285 kcal/人），优选鱼虾、去皮鸡腿肉、嫩豆腐搭配当季嫩绿叶菜与鲜百合。',
   cookware: [
     '单眼电陶炉（平底不粘锅与雪平锅不同时上炉）',
     '平底不粘锅',
@@ -220,8 +221,18 @@ export function getMCPTools() {
   return [
     {
       name: 'getDietaryProfile',
-      description: '读取佳佳家的饭用户的饮食条件、健康标准、厨具清单、口味偏好、顶部简介及小红书/YouTube 联网核验规则（改菜或推荐前务必先调用）',
+      description: '读取佳佳家的饭用户的饮食条件、健康标准、厨具清单、口味偏好、所在城市、顶部简介及小红书/YouTube 联网核验规则（改菜或推荐前务必先调用）',
       inputSchema: { type: 'object', properties: {} },
+    },
+    {
+      name: 'getWeatherAndSeason',
+      description: '读取当前城市（默认杭州）实时天气、7 天气温走势与骤降/冰点/温差/湿冷提醒、当前 24 节气及当季「以食养身」推荐食材与调整建议（换季调菜或推荐暖身餐前务必调用）',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          forceRefresh: { type: 'boolean', description: '可选：是否尝试强制刷新天气缓存（服务端带 5 分钟冷却）' },
+        },
+      },
     },
     {
       name: 'getState',
@@ -253,6 +264,15 @@ export function getMCPTools() {
         type: 'object',
         properties: {
           briefIntro: { type: 'string', description: '可选：更新首页顶部「本周饮食方向」简介文案（须成品化、简洁）' },
+          location: {
+            type: 'object',
+            description: '可选：更新天气与时令所在城市（如 { city: "杭州", lat: 30.2741, lon: 120.1551 }）',
+            properties: {
+              city: { type: 'string' },
+              lat: { type: 'number' },
+              lon: { type: 'number' },
+            },
+          },
           healthGoal: { type: 'string' },
           dinnerStandard: { type: 'string' },
           cookware: { type: 'array', items: { type: 'string' } },
@@ -952,6 +972,14 @@ export class ServerDietGraphEngine {
         }
         if (typeof args.briefIntro === 'string' && args.briefIntro.trim()) {
           this.state.briefIntro = args.briefIntro.trim();
+        }
+        if (args.location && typeof args.location === 'object') {
+          const city = String(args.location.city || '').trim();
+          const lat = Number(args.location.lat);
+          const lon = Number(args.location.lon);
+          if (city && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+            dp.location = { city, lat: Math.round(lat * 10000) / 10000, lon: Math.round(lon * 10000) / 10000 };
+          }
         }
         return '已更新饮食档案与首页方向说明，网页已实时同步';
       }

@@ -4,6 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { ServerDietGraphEngine } from './engine.mjs';
+import { getWeatherAndSeason } from './weather-season.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8096);
@@ -141,12 +142,21 @@ function readJsonBody(req) {
   });
 }
 
-const READ_ONLY_TOOLS = new Set(['getDietaryProfile', 'getState', 'queryMeals', 'getShoppingList']);
+const READ_ONLY_TOOLS = new Set(['getDietaryProfile', 'getWeatherAndSeason', 'getState', 'queryMeals', 'getShoppingList']);
 
-function handleMcpToolCall(name, args = {}) {
+async function getCurrentWeatherSnapshot({ forceRefresh = false } = {}) {
+  const { state, derived } = engine.getState();
+  const location = state?.dietaryProfile?.location || null;
+  const menuIngredients = (derived?.allIngredientsList || []).map((i) => i.name);
+  return getWeatherAndSeason({ location, menuIngredients, forceRefresh });
+}
+
+async function handleMcpToolCall(name, args = {}) {
   switch (name) {
     case 'getDietaryProfile':
       return { ok: true, ...engine.getDietaryProfile() };
+    case 'getWeatherAndSeason':
+      return await getCurrentWeatherSnapshot({ forceRefresh: Boolean(args?.forceRefresh) });
     case 'getState':
       return { ok: true, ...engine.getState() };
     case 'queryMeals':
@@ -217,7 +227,7 @@ async function handleMcpRpc(req, res, pathToken = '') {
         serverInfo: { name: 'jiajia-meals-mcp', title: '佳佳家的饭 MCP', version: '5.8.0' },
         instructions: [
           '本服务是家庭饮食看板「佳佳家的饭」的实时后端；所有写入操作都会持久化并通过 SSE 秒级同步到已打开的网页。',
-          '1. 在修改菜单或推荐菜品前，务必先调用 getDietaryProfile 与 getState / queryMeals，读取用户的饮食条件、健康标准、厨具清单、口味偏好和当前 21 餐。',
+          '1. 在修改菜单或推荐菜品前，务必先调用 getDietaryProfile、getWeatherAndSeason 与 getState / queryMeals，读取用户的饮食条件、所在城市实时天气与未来7天降温预警、当前24节气、厨具清单和现有21餐，优先用当季食材顺时养身并提前应对温度变化。',
           '2. 新增或替换菜品时，必须先联网校对真实的小红书（xiaohongshu.com/explore/...）或 YouTube（youtube.com/watch?v=... / youtube.com/shorts/... / youtu.be/...）食谱，并传入 xhsRef（或 sourceRef），严禁编造标题、作者或链接。',
           '3. 严守同烹饪方式与同锅具原则（烤≠蒸≠煎≠电饭煲）：原食谱为烤箱/空气炸锅做法的，绝不允许改成蒸、煎或电饭煲；尽量不蒸鱼、蒸肉。',
           '4. 食材表 ingredients、4–6 步详细灶台级步骤 steps 与原食谱按人数换算后的比例必须 100% 一致，零幽灵配料；文案保持成品化日常表达，禁止过程性或修改日志词。',
@@ -266,7 +276,7 @@ async function handleMcpRpc(req, res, pathToken = '') {
       });
       return;
     }
-    const result = handleMcpToolCall(toolName, toolArgs);
+    const result = await handleMcpToolCall(toolName, toolArgs);
     console.log(`[MCP] method=tools/call tool=${toolName} ok=${result.ok !== false} auth=${authMode}`);
     if (result.ok !== false && !READ_ONLY_TOOLS.has(toolName)) {
       broadcastStateUpdate(toolName);
@@ -347,6 +357,14 @@ const server = http.createServer(async (req, res) => {
       const cleanup = () => sseClients.delete(res);
       req.on('close', cleanup);
       res.on('error', cleanup);
+      return;
+    }
+
+    if (method === 'GET' && pathname === '/api/weather') {
+      const u = new URL(req.url || '/', 'http://127.0.0.1');
+      const forceRefresh = u.searchParams.get('refresh') === '1';
+      const weather = await getCurrentWeatherSnapshot({ forceRefresh });
+      sendJson(res, 200, weather, getPublicReadCorsHeaders(req));
       return;
     }
 

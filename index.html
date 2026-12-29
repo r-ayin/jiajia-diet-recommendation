@@ -392,6 +392,53 @@
       transform: translateX(2px);
     }
 
+    /* 天气与节气养身提醒徽章 */
+    .wx-alert-high {
+      background: rgba(214, 69, 69, 0.13);
+      color: #B4322A;
+      border: 1px solid rgba(214, 69, 69, 0.25);
+    }
+    html[data-theme="dark"] .wx-alert-high {
+      background: rgba(248, 113, 113, 0.18);
+      color: #FCA5A5;
+      border-color: rgba(248, 113, 113, 0.30);
+    }
+    .wx-alert-warn {
+      background: var(--accent-warm-soft);
+      color: var(--accent-warm);
+      border: 1px solid rgba(200, 138, 75, 0.26);
+    }
+    .wx-alert-info {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(47, 111, 94, 0.20);
+    }
+    .cal-wx-line {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 9.5px;
+      line-height: 1.2;
+      margin-top: 2px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .wx-day-chip {
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-glass-strong);
+      transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+    }
+    .wx-day-chip:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+    }
+    .wx-day-chip.is-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
     /* 3D 弹簧倾斜卡片 & 液态滑动胶囊 */
     .tilt-card {
       position: relative;
@@ -675,6 +722,27 @@
       </div>
     </section>
 
+    <!-- ==================== 2.5 板块：【实时天气与节气养身】 ==================== -->
+    <section id="sec-weather" aria-label="实时天气与节气养身">
+      <div id="weather-season-card" class="glass-card rounded-[22px] px-4 py-3 sm:px-5 sm:py-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div id="weather-summary-main" class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs sm:text-[13px] text-[var(--text-primary)] min-w-0">
+            <span class="text-[var(--text-muted)]">正在同步实时天气与节气...</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="refreshWeatherLive(true, event)" title="刷新天气与节气" aria-label="刷新天气与节气" class="w-7 h-7 rounded-full bg-[var(--bg-pill)] hover:bg-[var(--bg-pill-hover)] flex items-center justify-center text-xs text-[var(--text-secondary)] transition">↻</button>
+            <button id="weather-toggle-btn" onclick="toggleWeatherDrawer()" class="px-2.5 py-1 rounded-full bg-[var(--bg-pill)] hover:bg-[var(--bg-pill-hover)] text-[11px] font-semibold text-[var(--accent)] transition">气温与养身 ▾</button>
+          </div>
+        </div>
+        <div id="weather-alerts-bar" class="flex flex-wrap items-center gap-1.5 mt-2 hidden"></div>
+        <div id="weather-drawer" class="guideline-drawer">
+          <div class="guideline-inner">
+            <div id="weather-drawer-body" class="mt-3 pt-3 border-t border-[var(--border-subtle)] space-y-3"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ==================== 3. 板块一：【本周食材】（42px 纤薄微缩单行毛玻璃横条） ==================== -->
     <section id="sec-ingredients" aria-label="本周食材">
       <div onclick="openProcurementModal(null, null, event)" onmouseenter="pauseStripScroll(true)" onmouseleave="pauseStripScroll(false)" class="micro-ingredient-strip px-3.5 sm:px-4 flex items-center justify-between gap-2.5 cursor-pointer group">
@@ -704,8 +772,9 @@
     <!-- ==================== 5. 板块三：【每日菜品介绍与做法详情】 ==================== -->
     <section id="sec-daily" class="scroll-mt-6" aria-label="每日菜品介绍与做法详情">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 mb-5 px-0.5">
-        <div class="flex items-baseline gap-3">
+        <div class="flex flex-wrap items-baseline gap-2.5">
           <h2 id="daily-section-heading" class="font-serif-cn text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)]">周一 · 每日菜品介绍与做法详情</h2>
+          <span id="daily-weather-pill" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-medium"></span>
         </div>
 
         <div class="overflow-x-auto no-scrollbar pb-0.5 pr-1">
@@ -2948,6 +3017,14 @@
             if (typeof args.briefIntro === 'string' && args.briefIntro.trim()) {
               this.state.briefIntro = args.briefIntro.trim();
             }
+            if (args.location && typeof args.location === 'object') {
+              const city = String(args.location.city || '').trim();
+              const lat = Number(args.location.lat);
+              const lon = Number(args.location.lon);
+              if (city && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+                dp.location = { city, lat: Math.round(lat * 10000) / 10000, lon: Math.round(lon * 10000) / 10000 };
+              }
+            }
             return '已更新饮食档案与首页方向说明';
           }
           case 'updateChecklist': {
@@ -3191,6 +3268,9 @@
 
     let currentTodayDayIdx = getTodayDayIdx();
     let selectedDayIdx = currentTodayDayIdx;
+    let latestWeatherData = null;
+    let lastWeatherFetchAt = 0;
+    let weatherDrawerOpen = false;
 
     function checkDayRollover() {
       const nextToday = getTodayDayIdx();
@@ -3200,12 +3280,166 @@
       if (wasOnOldToday) selectedDayIdx = nextToday;
       engine.derived = engine.computeDerivedGraph(engine.state, nextToday);
       renderAllViews();
+      refreshWeatherLive(false);
       if (document.getElementById('procurement-modal')?.classList.contains('is-open')) {
         renderProcurementModalBody();
       }
       if (activeRecipeMealId && document.getElementById('recipe-modal')?.classList.contains('is-open')) {
         window.openRecipeModal(activeRecipeMealId);
       }
+    }
+
+    window.toggleWeatherDrawer = function () {
+      weatherDrawerOpen = !weatherDrawerOpen;
+      const drawer = document.getElementById('weather-drawer');
+      const btn = document.getElementById('weather-toggle-btn');
+      if (drawer) drawer.classList.toggle('is-open', weatherDrawerOpen);
+      if (btn) btn.textContent = weatherDrawerOpen ? '收起 ▴' : '气温与养身 ▾';
+    };
+
+    window.refreshWeatherLive = async function (forceRefresh = false, ev = null) {
+      if (ev) ev.stopPropagation();
+      if (window.location.protocol === 'file:') {
+        renderWeatherSeasonCard();
+        return null;
+      }
+      try {
+        const url = `${API_BASE}/api/weather${forceRefresh ? '?refresh=1' : ''}`;
+        const resp = await fetch(url, { cache: 'no-store' });
+        if (!resp.ok) return latestWeatherData;
+        const data = await resp.json();
+        if (data && data.ok) {
+          latestWeatherData = data;
+          lastWeatherFetchAt = Date.now();
+          renderWeatherSeasonCard();
+          renderWeeklyCalendar();
+          renderDailySection();
+          if (forceRefresh) {
+            showToast(`已同步${data.location?.city || '当前'}最新天气与节气`);
+          }
+          return data;
+        }
+      } catch (_) {
+        renderWeatherSeasonCard();
+      }
+      return latestWeatherData;
+    };
+
+    function renderWeatherSeasonCard() {
+      const mainEl = document.getElementById('weather-summary-main');
+      const alertsEl = document.getElementById('weather-alerts-bar');
+      const drawerBody = document.getElementById('weather-drawer-body');
+      if (!mainEl) return;
+
+      const w = latestWeatherData;
+      if (!w) {
+        mainEl.innerHTML = `<span class="text-[var(--text-muted)]">联网打开即可实时同步天气、温度变化提醒与当季养身建议</span>`;
+        if (alertsEl) alertsEl.classList.add('hidden');
+        return;
+      }
+
+      const city = w.location?.city || '杭州';
+      const st = w.solarTerm || {};
+      const cur = w.current;
+      const termPill = st.term
+        ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[var(--accent-soft)] text-[var(--accent)]">${escHtml(st.term)} · 第${st.dayOfTerm}天</span>`
+        : '';
+      const nextHint = st.nextTerm
+        ? `<span class="text-[11px] text-[var(--text-muted)]">${st.daysToNext}天后${escHtml(st.nextTerm)}</span>`
+        : '';
+
+      if (cur) {
+        mainEl.innerHTML = `
+          <span class="inline-flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
+            <span class="text-base leading-none">${cur.icon || '⛅'}</span>
+            <span>${escHtml(city)} · ${cur.temp}℃</span>
+          </span>
+          <span class="text-xs text-[var(--text-secondary)]">体感 ${cur.apparentTemp}℃ · ${escHtml(cur.weatherText)} · 湿度 ${cur.humidity}%</span>
+          ${termPill}
+          ${nextHint}
+        `;
+      } else {
+        mainEl.innerHTML = `
+          <span class="font-semibold text-[var(--text-primary)]">${escHtml(city)} · ${escHtml(st.season || '')}季</span>
+          ${termPill}
+          ${nextHint}
+          <span class="text-[11px] text-[var(--text-muted)]">实时气温暂缓更新</span>
+        `;
+      }
+
+      const alerts = Array.isArray(w.alerts) ? w.alerts : [];
+      if (alertsEl) {
+        if (alerts.length > 0) {
+          alertsEl.classList.remove('hidden');
+          alertsEl.innerHTML = alerts.map((a) => {
+            const cls = a.level === 'high' ? 'wx-alert-high' : (a.level === 'warn' ? 'wx-alert-warn' : 'wx-alert-info');
+            const targetIdx = a.dayKey ? DAY_META.findIndex((dm) => dm.key === a.dayKey) : -1;
+            const clickAttr = targetIdx >= 0 ? `onclick="selectDay(${targetIdx}, false)" title="${escHtml(a.message)}"` : `title="${escHtml(a.message)}"`;
+            return `<button ${clickAttr} class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${cls} transition hover:opacity-85">${escHtml(a.level === 'high' ? '⚠️ ' : '')}${escHtml(a.badge)}</button>`;
+          }).join('');
+        } else {
+          alertsEl.classList.add('hidden');
+          alertsEl.innerHTML = '';
+        }
+      }
+
+      if (!drawerBody) return;
+      const g = w.wellnessGuidance || {};
+      const dayOrder = getRotatedDayIndices();
+      const dailyByKey = new Map((w.daily || []).map((d) => [d.dayKey, d]));
+
+      const forecastHtml = dayOrder.map((dIdx) => {
+        const meta = DAY_META[dIdx];
+        const d = dailyByKey.get(meta.key);
+        if (!d) return '';
+        const isToday = dIdx === currentTodayDayIdx;
+        const isSel = dIdx === selectedDayIdx;
+        let tagHtml = '';
+        if (d.deltaMax !== null && d.deltaMax <= -4) tagHtml = `<span class="px-1.5 py-[1px] rounded-full text-[9.5px] font-semibold wx-alert-high">降${Math.abs(d.deltaMax).toFixed(0)}°</span>`;
+        else if (d.tMin <= 0) tagHtml = `<span class="px-1.5 py-[1px] rounded-full text-[9.5px] font-semibold wx-alert-high">冰点</span>`;
+        else if (d.diurnalRange >= 10) tagHtml = `<span class="px-1.5 py-[1px] rounded-full text-[9.5px] font-semibold wx-alert-warn">温差${d.diurnalRange.toFixed(0)}°</span>`;
+        else if (d.precipProb >= 60) tagHtml = `<span class="px-1.5 py-[1px] rounded-full text-[9.5px] font-semibold wx-alert-info">雨${d.precipProb}%</span>`;
+        else tagHtml = `<span class="text-[9.5px] text-[var(--text-muted)]">${escHtml(d.weatherText)}</span>`;
+        return `
+          <button onclick="selectDay(${dIdx}, false)" class="wx-day-chip ${isSel ? 'is-active' : ''} rounded-2xl px-2.5 py-2 text-center shrink-0 min-w-[82px]">
+            <div class="text-[10.5px] font-semibold ${isToday ? 'text-[var(--accent)]' : 'text-[var(--text-secondary)]'}">${isToday ? '今天' : escHtml(meta.cn)}</div>
+            <div class="text-lg leading-tight my-0.5">${d.icon || '⛅'}</div>
+            <div class="text-[11px] font-mono font-bold text-[var(--text-primary)]">${Math.round(d.tMin)}°~${Math.round(d.tMax)}°</div>
+            <div class="mt-1">${tagHtml}</div>
+          </button>
+        `;
+      }).join('');
+
+      const alertsListHtml = alerts.length > 0
+        ? `<div class="space-y-1">${alerts.map((a) => `<div class="text-[11.5px] leading-relaxed text-[var(--text-secondary)]"><strong class="text-[var(--text-primary)]">${escHtml(a.badge)}：</strong>${escHtml(a.message)}</div>`).join('')}</div>`
+        : '';
+
+      const focusHtml = (g.foodFocus || []).map((t) => `<li class="leading-relaxed">${escHtml(t)}</li>`).join('');
+      const inMenuHtml = (g.seasonalPick?.inMenu || []).map((n) => `<span class="px-2 py-0.5 rounded-full text-[11px] bg-[var(--accent-soft)] text-[var(--accent)] font-medium">${escHtml(n)}</span>`).join('');
+      const sugHtml = (g.seasonalPick?.suggested || []).map((n) => `<span class="px-2 py-0.5 rounded-full text-[11px] bg-[var(--bg-pill)] text-[var(--text-secondary)]">${escHtml(n)}</span>`).join('');
+
+      const updStr = w.updatedAt ? new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit' }).format(new Date(w.updatedAt)) : '';
+      drawerBody.innerHTML = `
+        ${forecastHtml ? `<div class="overflow-x-auto no-scrollbar pb-0.5"><div class="flex items-stretch gap-2 min-w-max">${forecastHtml}</div></div>` : ''}
+        ${alertsListHtml}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div class="p-3 rounded-2xl bg-[var(--bg-glass-strong)] border border-[var(--border-subtle)] space-y-1.5">
+            <div class="font-bold text-[var(--text-primary)]">🍲 ${escHtml(g.theme || '顺时养身建议')}</div>
+            <p class="text-[11.5px] text-[var(--text-secondary)] leading-relaxed">${escHtml(g.summary || '')}</p>
+            <ul class="list-disc pl-4 space-y-1 text-[11.5px] text-[var(--text-secondary)]">${focusHtml}</ul>
+          </div>
+          <div class="p-3 rounded-2xl bg-[var(--bg-glass-strong)] border border-[var(--border-subtle)] space-y-2">
+            <div class="font-bold text-[var(--text-primary)]">🥬 ${escHtml(g.seasonalPick?.label || '当季时令食材')}</div>
+            ${inMenuHtml ? `<div><div class="text-[10.5px] text-[var(--text-muted)] mb-1">已在当前菜单中：</div><div class="flex flex-wrap gap-1">${inMenuHtml}</div></div>` : ''}
+            ${sugHtml ? `<div><div class="text-[10.5px] text-[var(--text-muted)] mb-1">应季可补充轮换：</div><div class="flex flex-wrap gap-1">${sugHtml}</div></div>` : ''}
+            ${g.avoidNote ? `<div class="text-[11px] text-[var(--text-muted)] leading-relaxed pt-1 border-t border-[var(--border-subtle)]">${escHtml(g.avoidNote)}</div>` : ''}
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-[var(--text-muted)]">
+          <span>气候数据来源：${escHtml(w.source || 'Open-Meteo')} · 北京时间${updStr ? ` ${updStr} 更新` : ''}${w.isFallback ? '（使用缓存/节气基准）' : ''}</span>
+          <span>饮食调理仅作日常养身参考，如遇身体不适请及时就医</span>
+        </div>
+      `;
     }
     let activeIndicationFilter = null;
     let activeBatchFilter = 'all';
@@ -3331,6 +3565,7 @@
                 dot.classList.add('num-bump');
               }
             }
+            if (changed) refreshWeatherLive(false);
           }
         }
       } catch (_) {
@@ -3378,13 +3613,16 @@
           if (!document.hidden) {
             checkDayRollover();
             scheduleHydrate({ notifyOnChange: true });
+            if (Date.now() - lastWeatherFetchAt > 10 * 60 * 1000) refreshWeatherLive(false);
           }
         });
         window.addEventListener('focus', () => {
           checkDayRollover();
           scheduleHydrate({ notifyOnChange: true });
+          if (Date.now() - lastWeatherFetchAt > 10 * 60 * 1000) refreshWeatherLive(false);
         });
         setInterval(checkDayRollover, 60000);
+        setInterval(() => refreshWeatherLive(false), 30 * 60 * 1000);
       }
     }
 
@@ -3408,6 +3646,9 @@
           dietaryProfile: engine._clone(engine.state.dietaryProfile || null),
           indications: engine._clone(engine.state.indications || [])
         };
+      },
+      getWeatherAndSeason(args) {
+        return refreshWeatherLive(Boolean(args && args.forceRefresh));
       },
       getShoppingList() {
         const der = engine.derived;
@@ -3438,10 +3679,23 @@
         return [
           {
             "name": "getDietaryProfile",
-            "description": "读取佳佳家的饭用户的饮食条件、健康标准、厨具清单、口味偏好、顶部简介及小红书/YouTube 联网核验规则（改菜或推荐前务必先调用）",
+            "description": "读取佳佳家的饭用户的饮食条件、健康标准、厨具清单、口味偏好、所在城市、顶部简介及小红书/YouTube 联网核验规则（改菜或推荐前务必先调用）",
             "inputSchema": {
               "type": "object",
               "properties": {}
+            }
+          },
+          {
+            "name": "getWeatherAndSeason",
+            "description": "读取当前城市（默认杭州）实时天气、7 天气温走势与骤降/冰点/温差/湿冷提醒、当前 24 节气及当季「以食养身」推荐食材与调整建议（换季调菜或推荐暖身餐前务必调用）",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "forceRefresh": {
+                  "type": "boolean",
+                  "description": "可选：是否尝试强制刷新天气缓存（服务端带 5 分钟冷却）"
+                }
+              }
             }
           },
           {
@@ -3506,6 +3760,15 @@
                 "briefIntro": {
                   "type": "string",
                   "description": "可选：更新首页顶部「本周饮食方向」简介文案（须成品化、简洁）"
+                },
+                "location": {
+                  "type": "object",
+                  "description": "可选：更新天气与时令所在城市（如 { city: \"杭州\", lat: 30.2741, lon: 120.1551 }）",
+                  "properties": {
+                    "city": { "type": "string" },
+                    "lat": { "type": "number" },
+                    "lon": { "type": "number" }
+                  }
                 },
                 "healthGoal": {
                   "type": "string"
@@ -4286,6 +4549,7 @@
       renderBriefSection();
       renderWeeklyCalendar();
       renderDailySection();
+      if (weatherDrawerOpen) renderWeatherSeasonCard();
       if (activeIndicationFilter) {
         const ind = engine.state.indications.find((x) => x.id === activeIndicationFilter);
         if (ind) window.shiftAuroraMood(ind.mood || 'noon');
@@ -4372,6 +4636,7 @@
       selectedDayIdx = Math.max(0, Math.min(6, Number(idx)));
       renderWeeklyCalendar();
       renderDailySection();
+      if (weatherDrawerOpen) renderWeatherSeasonCard();
       if (scrollToDaily) {
         document.getElementById('sec-daily')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
@@ -4385,17 +4650,24 @@
       const dayOrder = getRotatedDayIndices();
       let html = `<div class="cal-time-axis-corner border-b border-[var(--border-subtle)] flex items-center justify-center text-[11px] font-semibold text-[var(--text-muted)]">时段</div>`;
 
+      const dayTips = latestWeatherData?.wellnessGuidance?.perDayTips || {};
       dayOrder.forEach((dIdx) => {
         const day = engine.state.days[dIdx];
         if (!day) return;
         const isSel = dIdx === selectedDayIdx;
         const isToday = dIdx === todayIdx;
+        const wt = dayTips[day.dayKey];
+        const wxDot = wt && wt.level === 'high'
+          ? '<span class="w-1.5 h-1.5 rounded-full inline-block" style="background:#D64545"></span>'
+          : (wt && wt.level === 'warn' ? '<span class="w-1.5 h-1.5 rounded-full inline-block" style="background:var(--accent-warm)"></span>' : '');
+        const wxHtml = wt ? `<div class="cal-wx-line"><span>${wt.icon}</span><span>${Math.round(wt.tMin)}°~${Math.round(wt.tMax)}°</span>${wxDot}</div>` : '';
         html += `
           <div onclick="selectDay(${dIdx}, false)" class="cal-day-header ${isSel ? 'is-selected' : ''}">
             <div class="flex items-center justify-center gap-1 text-[10px] font-mono tracking-widest text-[var(--text-muted)]">
               <span>${day.dayEn}</span>${isToday ? '<span class="px-1.5 py-[1px] rounded-full text-[9px] font-sans font-semibold tracking-normal bg-[var(--accent-soft)] text-[var(--accent)]">今天</span>' : ''}
             </div>
             <div class="font-serif-cn text-sm sm:text-base font-bold mt-0.5 ${isSel ? 'text-[var(--accent)]' : 'text-[var(--text-primary)]'}">${day.dayCn}</div>
+            ${wxHtml}
           </div>
         `;
       });
@@ -4497,6 +4769,18 @@
       if (!day || !container) return;
 
       if (heading) heading.textContent = `${day.dayCn}${selectedDayIdx === getTodayDayIdx() ? '（今天）' : ''} · 三餐菜单与做法`;
+      const dayWxPill = document.getElementById('daily-weather-pill');
+      const dTip = latestWeatherData?.wellnessGuidance?.perDayTips?.[day.dayKey];
+      if (dayWxPill) {
+        if (dTip) {
+          const tone = dTip.level === 'high' ? 'wx-alert-high' : (dTip.level === 'warn' ? 'wx-alert-warn' : 'bg-[var(--bg-pill)] text-[var(--text-secondary)]');
+          dayWxPill.className = `px-2.5 py-0.5 rounded-full text-[11px] font-medium ${tone}`;
+          dayWxPill.textContent = dTip.tip;
+        } else {
+          dayWxPill.className = 'hidden px-2.5 py-0.5 rounded-full text-[11px] font-medium';
+          dayWxPill.textContent = '';
+        }
+      }
 
       container.innerHTML = day.meals.map((meal, idx) => {
         const slotMeta = TIME_SLOTS.find((s) => s.key === meal.slot) || TIME_SLOTS[0];
@@ -5083,6 +5367,7 @@
       renderMicroIngredientStrip();
       renderWeeklyCalendar();
       renderDailySection();
+      if (weatherDrawerOpen) renderWeatherSeasonCard();
       if (document.getElementById('procurement-modal')?.classList.contains('is-open')) {
         syncStrategyButtons();
         renderProcurementModalBody();
@@ -5108,11 +5393,12 @@
       document.getElementById('icon-moon')?.classList.remove('hidden');
     }
 
-    // 初始渲染、远端状态同步、SSE 实时推送与动效启动
+    // 初始渲染、远端状态与天气同步、SSE 实时推送与动效启动
     renderAllViews();
     hydrateFromServer().then(() => {
       checkUrlHashPatch();
       startLiveSync();
+      refreshWeatherLive(false);
     });
     initCalendarSpotlight();
     initCursorHalo();
