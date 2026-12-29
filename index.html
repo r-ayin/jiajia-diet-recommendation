@@ -3152,15 +3152,20 @@
     const engine = new DietGraphEngine();
 
     /* ==================== 四、 全局 UI 状态与多端 Agent SDK ==================== */
-    let selectedDayIdx = 0;
+    let selectedDayIdx = (new Date().getDay() + 6) % 7;
     let activeIndicationFilter = null;
     let activeBatchFilter = 'all';
     let activeRecipeMealId = null;
     let lastServerStateVersion = null;
     let lastServerStateSignature = '';
     let liveEventSource = null;
+    let hydrateDebounceTimer = null;
+    let hydrateInFlight = false;
+    let hydratePending = false;
+    let hydratePendingNotify = false;
     let stripPaused = false;
     let toastTimer = null;
+    const API_BASE = window.location.hostname.endsWith('.github.io') ? 'https://diet.34-3-98-2.sslip.io' : '.';
 
     let runtimeApiKey = null;
 
@@ -3231,10 +3236,28 @@
       });
     }
 
+    function scheduleHydrate({ notifyOnChange = false, delayMs = 250 } = {}) {
+      if (window.location.protocol === 'file:') return;
+      hydratePendingNotify = hydratePendingNotify || Boolean(notifyOnChange);
+      if (hydrateDebounceTimer) clearTimeout(hydrateDebounceTimer);
+      hydrateDebounceTimer = setTimeout(() => {
+        hydrateDebounceTimer = null;
+        const notify = hydratePendingNotify;
+        hydratePendingNotify = false;
+        hydrateFromServer({ notifyOnChange: notify });
+      }, delayMs);
+    }
+
     async function hydrateFromServer({ notifyOnChange = false } = {}) {
       if (window.location.protocol === 'file:') return;
+      if (hydrateInFlight) {
+        hydratePending = true;
+        hydratePendingNotify = hydratePendingNotify || Boolean(notifyOnChange);
+        return;
+      }
+      hydrateInFlight = true;
       try {
-        const resp = await fetch('./api/state', { cache: 'no-store' });
+        const resp = await fetch(`${API_BASE}/api/state`, { cache: 'no-store' });
         if (!resp.ok) return;
         const data = await resp.json();
         if (data && data.ok && data.state) {
@@ -3258,6 +3281,14 @@
         }
       } catch (_) {
         // 离线或静态文件打开时自动回退至内嵌基准
+      } finally {
+        hydrateInFlight = false;
+        if (hydratePending) {
+          const followNotify = hydratePendingNotify;
+          hydratePending = false;
+          hydratePendingNotify = false;
+          scheduleHydrate({ notifyOnChange: followNotify, delayMs: 120 });
+        }
       }
     }
 
@@ -3268,19 +3299,19 @@
       }
       const dot = document.getElementById('sync-dot');
       try {
-        const es = new EventSource('./api/events');
+        const es = new EventSource(`${API_BASE}/api/events`);
         liveEventSource = es;
         es.addEventListener('connected', (ev) => {
           if (dot) dot.title = '实时同步已连接';
           try {
             const payload = JSON.parse(ev.data || '{}');
             if (lastServerStateVersion !== null && payload.stateVersion !== lastServerStateVersion) {
-              hydrateFromServer({ notifyOnChange: true });
+              scheduleHydrate({ notifyOnChange: true });
             }
           } catch (_) {}
         });
         es.addEventListener('state_update', () => {
-          hydrateFromServer({ notifyOnChange: true });
+          scheduleHydrate({ notifyOnChange: true });
         });
         es.addEventListener('error', () => {
           if (dot) dot.title = '同步重连中...';
@@ -3290,10 +3321,10 @@
       if (!window.__jiajiaLiveVisibilityBound) {
         window.__jiajiaLiveVisibilityBound = true;
         document.addEventListener('visibilitychange', () => {
-          if (!document.hidden) hydrateFromServer({ notifyOnChange: true });
+          if (!document.hidden) scheduleHydrate({ notifyOnChange: true });
         });
         window.addEventListener('focus', () => {
-          hydrateFromServer({ notifyOnChange: true });
+          scheduleHydrate({ notifyOnChange: true });
         });
       }
     }

@@ -53,6 +53,17 @@ setInterval(() => {
   }
 }, 25000).unref();
 
+const PUBLIC_READ_ALLOWED_ORIGINS = new Set(['https://r-ayin.github.io']);
+
+function getPublicReadCorsHeaders(req) {
+  const origin = String(req?.headers?.origin || '').trim();
+  if (!PUBLIC_READ_ALLOWED_ORIGINS.has(origin)) return {};
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Vary': 'Origin',
+  };
+}
+
 function sendJson(res, status, obj, extraHeaders = {}) {
   const body = JSON.stringify(obj);
   res.writeHead(status, {
@@ -314,17 +325,18 @@ const server = http.createServer(async (req, res) => {
         meals: derived.totalMeals,
         stateVersion: state.version,
         authConfigured: Boolean(MCP_API_KEY),
-      });
+      }, getPublicReadCorsHeaders(req));
       return;
     }
 
     if (method === 'GET' && pathname === '/api/events') {
       if (sseClients.size >= MAX_SSE_CLIENTS) {
-        sendJson(res, 503, { ok: false, error: 'Too many SSE connections' });
+        sendJson(res, 503, { ok: false, error: 'Too many SSE connections' }, getPublicReadCorsHeaders(req));
         return;
       }
       res.writeHead(200, {
         ...BASE_HEADERS,
+        ...getPublicReadCorsHeaders(req),
         'Content-Type': 'text/event-stream; charset=utf-8',
         'Cache-Control': 'no-cache, no-transform',
         'Connection': 'keep-alive',
@@ -339,12 +351,12 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (method === 'GET' && pathname === '/api/state') {
-      sendJson(res, 200, { ok: true, ...engine.getState() });
+      sendJson(res, 200, { ok: true, ...engine.getState() }, getPublicReadCorsHeaders(req));
       return;
     }
 
     if (method === 'GET' && (pathname === '/api/mcp/tools' || pathname === '/data/mcp-tools-schema.json')) {
-      sendJson(res, 200, { tools: engine.getMCPTools() });
+      sendJson(res, 200, { tools: engine.getMCPTools() }, getPublicReadCorsHeaders(req));
       return;
     }
 
