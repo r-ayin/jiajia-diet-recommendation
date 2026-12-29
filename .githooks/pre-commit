@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -e
-echo "🔍 [pre-commit] 正在执行佳佳家饮食推荐质量门禁..."
+echo "🔍 [pre-commit] 正在执行佳佳家的饭质量门禁..."
 if grep -q "<link[^>]*fonts.googleapis.com" index.html; then
   echo "❌ 门禁拦截：禁止引入阻塞国内网络的外链字体标签！"
   exit 1
@@ -14,9 +14,9 @@ if ! grep -q "class DietGraphEngine" index.html; then
   exit 1
 fi
 XHS_REF_COUNT=$(grep -c '"xhsRef":' index.html || true)
-XHS_URL_COUNT=$(grep -c 'xiaohongshu\.com/explore/' index.html || true)
+XHS_URL_COUNT=$(grep -cE 'xiaohongshu\.com/(explore|discovery/item)/[a-f0-9]{16,24}|youtube\.com/(watch\?([^"#]*&)?v=|shorts/)[A-Za-z0-9_-]{11}|youtu\.be/[A-Za-z0-9_-]{11}' index.html || true)
 if [ "$XHS_REF_COUNT" -lt 21 ] || [ "$XHS_URL_COUNT" -lt 21 ]; then
-  echo "❌ 门禁拦截：小红书核验字段不足（xhsRef=$XHS_REF_COUNT, explore链接=$XHS_URL_COUNT，要求均 ≥ 21）！"
+  echo "❌ 门禁拦截：小红书/YouTube 核验字段不足（xhsRef=$XHS_REF_COUNT, 有效链接=$XHS_URL_COUNT，要求均 ≥ 21）！"
   exit 1
 fi
 python3 - <<'PY'
@@ -44,6 +44,7 @@ if total_meals != 21 or safe_count != 21:
 NEGATIONS = ("免烤箱", "无烤箱", "不用烤箱", "不进烤箱", "免烤")
 OVEN_KWS = ("烤箱", "烘烤", "空气炸锅", "烤吐司", "烤制")
 
+URL_RE = re.compile(r"https?://(((www|m)\.)?xiaohongshu\.com/(explore|discovery/item)/[a-f0-9]{16,24}|((www|m)\.)?youtube\.com/(watch\?([^#]*&)?v=|shorts/)[A-Za-z0-9_-]{11}|youtu\.be/[A-Za-z0-9_-]{11})", re.I)
 for day in snap.get("state", {}).get("days", []):
     for meal in day.get("meals", []):
         mid = meal.get("id", "?")
@@ -51,8 +52,8 @@ for day in snap.get("state", {}).get("days", []):
         vessel = meal.get("vessel", "")
         xr = meal.get("xhsRef") or {}
         url = xr.get("url", "")
-        if "xiaohongshu.com/explore/" not in url:
-            print(f"❌ 门禁拦截：{mid} 缺少有效 xiaohongshu.com/explore/ 链接")
+        if not URL_RE.search(url):
+            print(f"❌ 门禁拦截：{mid} 缺少有效小红书/YouTube 核验链接")
             sys.exit(1)
 
         is_steam_or_pan = ("蒸笼" in vessel) or ("蒸锅" in name) or ("蒸锅" in vessel) or ("平底锅" in vessel)
@@ -76,5 +77,18 @@ for day in snap.get("state", {}).get("days", []):
             if "蛋清" in check_text:
                 print(f"❌ 门禁拦截：{mid} 食材表无鸡蛋，却出现幽灵配料「蛋清」")
                 sys.exit(1)
+
+# Consumer product copy hygiene gate
+UI_BANNED = ("核正", "幽灵配料", "已修正原先", "不再误用", "等比换算", "扁桃体", "全面切换", "已痊愈", "痊愈", "原笔记", "近期适应症", "取消聚光筛选", "抵扣基底", "不辣嗓", "软焖易咽", "双人份核算")
+snap_txt = snap_path.read_text(encoding="utf-8")
+for bw in UI_BANNED:
+    if bw in snap_txt:
+        print(f"❌ 门禁拦截：data/diet-graph-snapshot.json 含非成品文案「{bw}」")
+        sys.exit(1)
+html_txt = Path("index.html").read_text(encoding="utf-8")
+for bw in ("近期适应症", "取消聚光筛选", "抵扣基底", "双人份核算", "不辣嗓", "软焖易咽", "已修正原先", "幽灵配料", "扁桃体", "全面切换", "已痊愈", "痊愈", "原笔记"):
+    if bw in html_txt:
+        print(f"❌ 门禁拦截：index.html 含非成品文案「{bw}」")
+        sys.exit(1)
 PY
 echo "✅ [pre-commit] 门禁校验全部通过！"

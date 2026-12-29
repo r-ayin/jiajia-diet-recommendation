@@ -15,46 +15,46 @@ export const INGREDIENT_CATALOG = {
   '纯牛奶':       { cat: 'dairy_soy', perishability: 'low',    tip: '选3.6g/100ml以上原生乳蛋白纯牛奶，供隔夜吐司浸渍与晚间温百合奶' },
   '无糖希腊酸奶': { cat: 'dairy_soy', perishability: 'medium', tip: '配料表仅生牛乳与发酵菌，富含益生菌与高蛋白，助抗炎控糖' },
   '全麦吐司':     { cat: 'dairy_soy', perishability: 'low',    tip: '选厚切全麦或黑麦吐司，保留全麦慢碳纤维，冷冻保存随取随浸' },
-  '低脂芝士片':   { cat: 'dairy_soy', perishability: 'low',    tip: '选高钙低钠奶酪片，夹入法式吐司水汽焖融顺滑补钙' },
+  '低脂芝士片':   { cat: 'dairy_soy', perishability: 'low',    tip: '选高钙低钠芝士片，夹入法式吐司小火慢煎融化，醇香补钙' },
   '鲜蓝莓':       { cat: 'root',      perishability: 'medium', tip: '挑果粉完整饱满的蓝莓，吃前再洗防变软' },
   '淡味动物黄油': { cat: 'dairy_soy', perishability: 'low',    tip: '动物发酵淡味黄油，每次切5g小薄片低温增香' },
   '乌塌菜':       { cat: 'leafy',     perishability: 'high',   tip: '江南冬令塌棵菜，霜打后味甜，优先前两天软焖吃完' },
   '杭白菜':       { cat: 'leafy',     perishability: 'high',   tip: '挑菜帮洁白脆嫩的小株杭白菜，厨房纸包裹竖放冷藏锁鲜' },
-  '霜打菠菜':     { cat: 'leafy',     perishability: 'high',   tip: '挑矮脚红根冬菠菜，富含镁元素，烹前速焯20秒去草酸' },
+  '霜打菠菜':     { cat: 'leafy',     perishability: 'high',   tip: '挑矮脚红根冬菠菜，富含镁元素，烹前速焯25秒去草酸' },
   '春菜':         { cat: 'leafy',     perishability: 'high',   tip: '挑叶片翠绿无黄边的嫩春菜，富含天然莴苣素晚间安神助眠' },
   '杭州香芹':     { cat: 'leafy',     perishability: 'medium', tip: '挑细杆翠绿杭州本芹，折弯即断少老筋，清香脆嫩' },
-  '荷兰豆':       { cat: 'leafy',     perishability: 'high',   tip: '挑扁平翠绿嫩荚，下锅前撕净两侧老筋软焖易咽' },
-  '西兰花':       { cat: 'root',      perishability: 'medium', tip: '挑花球紧实深绿的西兰花，剪小朵软焯去硬梗' },
+  '荷兰豆':       { cat: 'leafy',     perishability: 'high',   tip: '挑扁平翠绿嫩荚，下锅前撕净两侧老筋，焯水1分钟脆嫩清甜' },
+  '西兰花':       { cat: 'root',      perishability: 'medium', tip: '挑花球紧实深绿的西兰花，剪小朵焯水断生去硬梗' },
   '胡萝卜':       { cat: 'root',      perishability: 'low',    tip: '挑表皮光滑中等粗细胡萝卜，富含抗炎抗氧化β-胡萝卜素' },
   '老南瓜':       { cat: 'root',      perishability: 'low',    tip: '挑橙红厚肉粉糯老南瓜，清蒸或打温奶浓羹香甜绵密低 GI' },
-  '白萝卜':       { cat: 'root',      perishability: 'low',    tip: '挑沉甸甸水分足的白萝卜，炖水波蛋汤或做清汤暖锅底' },
+  '白萝卜':       { cat: 'root',      perishability: 'low',    tip: '挑沉甸甸水分足的白萝卜，切细丝煮荷包蛋汤或切片涮豆乳暖锅' },
   '铁棍山药':     { cat: 'root',      perishability: 'low',    tip: '挑须毛浓密表皮带紫斑的温县铁棍山药，粉糯慢碳养胃' },
-  '冬笋净肉':     { cat: 'root',      perishability: 'medium', tip: '买剥好鲜冬笋或带壳冬笋，冷水加少许盐一次焯透装盒泡清水冷藏' },
-  '儿菜':         { cat: 'root',      perishability: 'low',    tip: '杭州冬令娃娃菜芽，挑芽苞紧实翠绿的，削去外筋切薄片软焖回甘' },
+  '冬笋净肉':     { cat: 'root',      perishability: 'medium', tip: '买剥好鲜冬笋或带壳冬笋，冷水加少许盐焯透装盒泡清水冷藏' },
+  '儿菜':         { cat: 'root',      perishability: 'medium', tip: '杭州冬令抱子芥（儿菜），挑芽苞紧实翠绿的，削去外筋切薄片清炒回甘' },
   '熟红番茄':     { cat: 'root',      perishability: 'medium', tip: '挑蒂头舒展捏着微软的沙瓤红番茄，划十字烫去外皮熬浓汁' },
-  '彩椒':         { cat: 'root',      perishability: 'medium', tip: '红黄甜彩椒各半颗，切小丁软炒增甜不辣嗓' },
+  '彩椒':         { cat: 'root',      perishability: 'medium', tip: '买 1 个中等彩椒即可（本餐约用 100g，切片快炒），富含维 C 清甜爽口' },
   '兰州鲜百合':   { cat: 'fungi',     perishability: 'medium', tip: '挑瓣大洁白无黑斑的甜百合，清心润肺安神，冷藏保鲜袋装好' },
   '鲜香菇':       { cat: 'fungi',     perishability: 'medium', tip: '挑菌盖厚实卷边的鲜香菇，吊清汤与扒杭白菜提鲜' },
-  '白玉菇':       { cat: 'fungi',     perishability: 'medium', tip: '菌柄洁白通透，滑嫩易嚼，适合煲番茄牛肉与清鸡汤' },
-  '口蘑':         { cat: 'fungi',     perishability: 'high',   tip: '挑菌盖洁白未开伞的鲜口蘑，黄油水汽微焖鲜汁丰盈' },
-  '干黑木耳':     { cat: 'fungi',     perishability: 'low',    tip: '选肉厚小碗耳，温水泡发至绵软切细丝入菜' },
-  '去皮鸡琵琶腿': { cat: 'protein',   perishability: 'high',   tip: '厨房剪沿骨3秒剥去整张鸡皮减少一半油脂，肉质滑嫩富含色氨酸' },
-  '海鲈鱼':       { cat: 'protein',   perishability: 'high',   tip: '请摊主去鳞鳃内脏黑膜并切适口块，富含抗炎Omega-3，平底锅10分钟煎焖' },
-  '免浆黑鱼片':   { cat: 'protein',   perishability: 'high',   tip: '盒装冷鲜无刺乌鱼片，雪平锅微泡余温浸熟滑嫩高蛋白，免蒸省时' },
-  '鲜虾仁':       { cat: 'protein',   perishability: 'high',   tip: '买鲜活基围虾现剥或冷鲜大青虾仁，挑净虾线按200g分装冷冻/冷藏' },
-  '牛里脊':       { cat: 'protein',   perishability: 'medium', tip: '挑无筋膜嫩牛里脊或吊龙，逆纹薄切裹少许淀粉锁水滑嫩不塞牙' },
-  '猪里脊':       { cat: 'protein',   perishability: 'medium', tip: '纯瘦猪里脊，一部分切细丝蛋清上浆，一部分剁细末烧内酯豆腐' },
-  '冷冻瘦肉片':   { cat: 'protein',   perishability: 'low',    tip: '冰箱冷冻室现有黑盒装瘦肉片，随取随煲冬笋百叶与周日刷刷锅' },
+  '白玉菇':       { cat: 'fungi',     perishability: 'medium', tip: '菌柄洁白通透，滑嫩鲜甜，适合煲番茄牛肉与清鸡汤' },
+  '口蘑':         { cat: 'fungi',     perishability: 'high',   tip: '挑菌盖洁白未开伞的鲜口蘑，黄油微焖鲜汁丰盈' },
+  '干黑木耳':     { cat: 'fungi',     perishability: 'low',    tip: '选肉厚小碗耳，温水泡发后切细丝入菜' },
+  '去皮鸡琵琶腿': { cat: 'protein',   perishability: 'high',   tip: '厨房剪沿骨剥除鸡皮减少油脂，肉质滑嫩富含色氨酸' },
+  '海鲈鱼':       { cat: 'protein',   perishability: 'high',   tip: '请摊主去鳞鳃内脏黑膜并切适口块，富含Omega-3，平底锅10分钟煎焖' },
+  '免浆黑鱼片':   { cat: 'protein',   perishability: 'high',   tip: '盒装冷鲜无刺黑鱼片，微沸轻滑即熟，滑嫩高蛋白' },
+  '鲜虾仁':       { cat: 'protein',   perishability: 'high',   tip: '买鲜活基围虾现剥或冷鲜大青虾仁，挑净虾线按200g分装冷藏/冷冻' },
+  '牛里脊':       { cat: 'protein',   perishability: 'medium', tip: '挑无筋膜嫩牛里脊或吊龙，逆纹薄切裹少许淀粉锁水滑嫩' },
+  '猪里脊':       { cat: 'protein',   perishability: 'medium', tip: '纯瘦猪里脊，逆纹切细丝或剁肉末，生抽料酒淀粉少油抓腌更嫩滑' },
+  '冷冻瘦肉片':   { cat: 'protein',   perishability: 'low',    tip: '家中冷冻室黑盒瘦肉片，随取随煲冬笋百叶汤与周日豆乳暖锅' },
   '老豆腐':       { cat: 'dairy_soy', perishability: 'medium', tip: '北豆腐切薄块慢炖吸饱乌塌菜清甜汤汁' },
-  '内酯嫩豆腐':   { cat: 'dairy_soy', perishability: 'high',   tip: '盒装绢豆腐入口即化，优质低脂植物蛋白与大豆异黄酮抗炎' },
-  '杭州软百叶':   { cat: 'dairy_soy', perishability: 'medium', tip: '挑薄软湿润的杭州鲜百叶（千张），打小松结或切细丝慢煲至绵柔' },
-  '黄豆':         { cat: 'dairy_soy', perishability: 'low',    tip: '非转基因干黄豆，供破壁豆浆机一键打细腻温豆浆' },
-  '藜麦杂粮米':   { cat: 'condiment', perishability: 'low',    tip: '三色藜麦与糙米大米混配，低GI抗炎全谷物，电饭锅软煮易消化' },
-  '南充保宁陈醋': { cat: 'condiment', perishability: 'low',    tip: '四川南充四大名醋之一，麦曲醇香柔和，调低糖鱼香与清鲜蘸碟灵魂' },
-  '老坛免辣酸萝卜':{ cat: 'condiment', perishability: 'low',   tip: '选川东免辣老坛泡萝卜，切薄片熬清鲜微酸鱼汤生津开胃' },
-  '大红袍红油豆瓣':{ cat: 'condiment', perishability: 'low',   tip: '仅挑底部1/3小勺发酵酱体、彻底撇净红油，免辣提酱香' },
-  '无盐干虾皮':   { cat: 'condiment', perishability: 'low',    tip: '选淡干无盐虾皮，清汤与蒸水蛋天然吊鲜利器' },
-  '鲜柠檬':       { cat: 'condiment', perishability: 'low',    tip: '取鲜柠檬汁去腥软化鸡腿排肉质，清香解腻' },
+  '内酯嫩豆腐':   { cat: 'dairy_soy', perishability: 'high',   tip: '盒装绢豆腐入口即化，低脂植物蛋白，约3盒备用' },
+  '杭州软百叶':   { cat: 'dairy_soy', perishability: 'medium', tip: '挑薄软湿润的杭州鲜百叶（千张），打松结慢煲吸汁' },
+  '黄豆':         { cat: 'dairy_soy', perishability: 'low',    tip: '非转基因干黄豆，供破壁机打细腻无糖豆浆（家里常备约1袋）' },
+  '藜麦杂粮米':   { cat: 'condiment', perishability: 'low',    tip: '三色藜麦与糙米大米混配，低GI全谷物（家里常备约1袋）' },
+  '南充保宁陈醋': { cat: 'condiment', perishability: 'low',    tip: '麦曲醇香柔和，常备1瓶即可，调低糖鱼香汁与蘸碟' },
+  '老坛免辣酸萝卜':{ cat: 'condiment', perishability: 'low',   tip: '免辣老坛泡萝卜，切薄片提川东清鲜酸味（常备1小袋，按喜好加入）' },
+  '大红袍红油豆瓣':{ cat: 'condiment', perishability: 'low',   tip: '仅挑底部发酵酱体撇净红油，免辣提酱香（家里已有1罐）' },
+  '无盐干虾皮':   { cat: 'condiment', perishability: 'low',    tip: '选淡干无盐虾皮，清汤与蒸水蛋天然吊鲜利器（常备1小袋）' },
+  '鲜柠檬':       { cat: 'root',      perishability: 'low',    tip: '切3–4片去籽，香煎鸡腿出锅前快翻提香解腻' },
 };
 
 const VALID_CATS = new Set(MARKET_CATEGORIES.map((c) => c.key));
@@ -90,8 +90,287 @@ export function inferIngredientMeta(name, customCatalog = null) {
   return { cat: 'root', perishability: 'medium', tip: '挑新鲜当季食材，按需分装冷藏' };
 }
 
+export const DEFAULT_DIETARY_PROFILE = {
+  appName: '佳佳家的饭',
+  healthGoal: '坚持长期抗炎饮食：少糖低碳、低 GI、少油免油炸与重红油重辣，优选富含 Omega-3 的鱼虾、深色绿叶菜、菌菇、蓝莓、鲜百合、去皮白肉与豆制品。',
+  dinnerStandard: '晚餐零精制米面、清淡助眠低负荷（约 240–285 kcal/人），优选鱼虾、去皮鸡腿肉、嫩豆腐搭配春菜、霜打菠菜与鲜百合。',
+  cookware: [
+    '单眼电陶炉（平底不粘锅与雪平锅不同时上炉）',
+    '平底不粘锅',
+    '雪平锅 + 蒸笼',
+    '电饭锅（支持煮饭、蒸屉与煲汤）',
+    '破壁豆浆机',
+  ],
+  cookingPreferences: [
+    '尽量不要蒸鱼、蒸肉（蒸笼口径偏小且耗时较长）',
+    '鱼虾肉禽优先采用平底不粘锅少油煎焖/滑炒、雪平锅微沸快煮、或电饭锅慢煲炖煮',
+    '蒸笼仅用于快手蒸蛋、根茎小块（山药/南瓜/土豆）或蒸吐司布丁',
+    '单眼电陶炉零抢锅，按先后顺序（→）顺畅出菜',
+  ],
+  flavorProfile: [
+    '川杭清鲜少辣风味（南充保宁陈醋、老坛免辣酸萝卜、撇净红油的发酵豆瓣）',
+    '偏爱杭州冬令时材（冬笋、乌塌菜、儿菜、杭白菜、鲜百合）',
+    '早餐偏爱快手全麦法式吐司、蒸蛋与无糖豆浆/温奶羹，高蛋白稳撑至午间',
+  ],
+  verificationPolicy: {
+    required: true,
+    allowedSources: ['xiaohongshu', 'youtube'],
+    rules: [
+      '所有新增、替换或推荐的菜品与做法，必须先联网核验真实的小红书（xiaohongshu.com/explore/...）或 YouTube（youtube.com/watch?v=... / youtu.be/...）食谱，严禁编造标题、作者或链接。',
+      '严禁跨烹饪方式或跨锅具硬改（烤≠蒸≠煎≠电饭煲）：原食谱为烤箱/空气炸锅烘烤做法的，绝不允许直接改成蒸、煎或电饭煲；厨具不匹配时必须重新核验同锅具实测食谱或换菜。',
+      '食材表 ingredients、详细烹饪步骤 steps（4–6步灶台级指引）与原食谱按人数换算后的比例必须100%一致，食材表未列出的配料禁止写入步骤。',
+      '面向日常使用的成品化文案，严禁保留过程性、病史交代、版本修订日志或内部核对措辞。',
+    ],
+  },
+};
+
+const VERIFIED_RECIPE_URL_RE = /^https?:\/\/(((www|m)\.)?xiaohongshu\.com\/(explore|discovery\/item)\/[a-f0-9]{16,24}|((www|m)\.)?youtube\.com\/(watch\?([^#]*&)?v=|shorts\/)[A-Za-z0-9_-]{11}|youtu\.be\/[A-Za-z0-9_-]{11})/i;
+const OVEN_NEGATIONS = ['免烤箱', '无烤箱', '不用烤箱', '不进烤箱', '免烤'];
+const OVEN_KWS = ['烤箱', '烘烤', '空气炸锅', '烤吐司', '烤制'];
+const PROCESS_BANNED_KWS = ['扁桃体', '全面切换', '已痊愈', '痊愈', '核正', '幽灵配料', '已修正原先', '不再误用', '近期适应症', '取消聚光筛选'];
+
+function isValidVerifiedRecipeUrl(url) {
+  return VERIFIED_RECIPE_URL_RE.test(String(url || '').trim());
+}
+
+function detectPlatform(url, explicitPlatform) {
+  if (explicitPlatform === 'youtube' || explicitPlatform === 'xiaohongshu') return explicitPlatform;
+  return /youtu\.?be/i.test(String(url || '')) ? 'youtube' : 'xiaohongshu';
+}
+
+function validateDishUpdate(targetMeal, args) {
+  const incomingRef = (args.xhsRef && typeof args.xhsRef === 'object')
+    ? args.xhsRef
+    : ((args.sourceRef && typeof args.sourceRef === 'object') ? args.sourceRef : null);
+
+  if (incomingRef) {
+    if (!String(incomingRef.noteTitle || '').trim() || !String(incomingRef.author || '').trim()) {
+      throw new Error('来源校验失败：xhsRef / sourceRef 必须包含 noteTitle 和 author');
+    }
+    if (!isValidVerifiedRecipeUrl(incomingRef.url)) {
+      throw new Error('来源校验失败：url 必须是有效的小红书（xiaohongshu.com/explore/...）或 YouTube（youtube.com/watch?v=... / youtube.com/shorts/... / youtu.be/...）链接');
+    }
+  }
+
+  const isReplacingDish = Boolean((args.name && args.name !== targetMeal.name) || (Array.isArray(args.ingredients) && Array.isArray(args.steps)));
+  if (args.name && args.name !== targetMeal.name && !incomingRef) {
+    throw new Error('换菜校验失败：更改菜名替换菜品时，必须先在小红书或 YouTube 联网核验真实食谱并传入 xhsRef（或 sourceRef）');
+  }
+  const effectiveRef = incomingRef || targetMeal.xhsRef || null;
+  if (isReplacingDish && (!effectiveRef || !isValidVerifiedRecipeUrl(effectiveRef.url))) {
+    throw new Error('来源校验失败：替换菜品必须附带已核验的小红书或 YouTube 链接');
+  }
+
+  const nextName = args.name || targetMeal.name || '';
+  const nextVessel = args.vessel || targetMeal.vessel || '';
+  const nextSubtitle = args.subtitle !== undefined ? args.subtitle : (targetMeal.subtitle || '');
+  const nextCareTip = args.careTip !== undefined ? args.careTip : (targetMeal.careTip || '');
+  const nextIngredients = Array.isArray(args.ingredients)
+    ? args.ingredients
+    : [...(targetMeal.ingredients || []), ...(args.addIngredient ? [args.addIngredient] : [])];
+  const nextSteps = Array.isArray(args.steps)
+    ? args.steps
+    : [...(targetMeal.steps || []), ...(args.appendStep ? [args.appendStep] : [])];
+
+  const isHomeCookware = ['蒸笼', '蒸锅', '平底', '雪平锅', '电饭锅', '破壁'].some((k) => nextVessel.includes(k) || nextName.includes(k));
+  if (isHomeCookware && effectiveRef) {
+    let refText = `${effectiveRef.noteTitle || ''} ${effectiveRef.keyTip || ''}`;
+    for (const neg of OVEN_NEGATIONS) refText = refText.replaceAll(neg, '');
+    for (const kw of OVEN_KWS) {
+      if (refText.includes(kw)) {
+        throw new Error(`锅具校验失败：烤≠蒸≠煎≠电饭煲！当前家庭厨具菜品不能绑定含「${kw}」的烘烤类原食谱`);
+      }
+    }
+  }
+  let stepVesselText = `${nextVessel} ${nextSteps.join(' ')}`;
+  for (const neg of OVEN_NEGATIONS) stepVesselText = stepVesselText.replaceAll(neg, '');
+  for (const kw of ['烤箱', '空气炸锅']) {
+    if (stepVesselText.includes(kw)) {
+      throw new Error(`锅具校验失败：家中无「${kw}」，请改用平底不粘锅、雪平锅+蒸笼、电饭锅或破壁豆浆机并匹配对应食谱`);
+    }
+  }
+
+  const hasEggs = nextIngredients.some((i) => i && i.name === '鸡蛋');
+  if (!hasEggs) {
+    const ingPreps = nextIngredients.map((i) => (i && i.prep) || '').join(' ');
+    const checkEggText = `${nextSubtitle} ${nextCareTip} ${nextSteps.join(' ')} ${ingPreps}`;
+    if (checkEggText.includes('蛋清')) {
+      throw new Error('配料校验失败：食材表未列出「鸡蛋」，步骤或备料中不能出现「蛋清」');
+    }
+  }
+
+  const textBlob = `${nextName} ${nextSubtitle} ${nextCareTip} ${nextSteps.join(' ')}`;
+  for (const bw of PROCESS_BANNED_KWS) {
+    if (textBlob.includes(bw)) {
+      throw new Error(`文案校验失败：请使用成品化日常文案，不要出现过程性或内部词「${bw}」`);
+    }
+  }
+
+  return incomingRef ? {
+    noteTitle: String(incomingRef.noteTitle).trim(),
+    author: String(incomingRef.author).trim(),
+    likes: incomingRef.likes ? String(incomingRef.likes) : '',
+    keyTip: String(incomingRef.keyTip || '').trim(),
+    url: String(incomingRef.url).trim(),
+    platform: detectPlatform(incomingRef.url, incomingRef.platform),
+  } : null;
+}
+
 export function getMCPTools() {
   return [
+    {
+      name: 'getDietaryProfile',
+      description: '读取佳佳家的饭用户的饮食条件、健康标准、厨具清单、口味偏好、顶部简介及小红书/YouTube 联网核验规则（改菜或推荐前务必先调用）',
+      inputSchema: { type: 'object', properties: {} },
+    },
+    {
+      name: 'getState',
+      description: '读取当前完整饮食菜单、饮食档案、冰箱存货、用餐人数、饮食方向与自动汇总的采购清单',
+      inputSchema: { type: 'object', properties: {} },
+    },
+    {
+      name: 'queryMeals',
+      description: '按关键词、星期、餐次或饮食标签筛选查询当前21餐菜品详情',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          keyword: { type: 'string', description: '按菜名/食材/做法关键词筛选' },
+          dayKey: { type: 'string', enum: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] },
+          slot: { type: 'string', enum: ['morning', 'noon', 'evening'] },
+          indication: { type: 'string', description: '可选：按饮食方向 ID 筛选，如 anti_inflammatory、sleep、lowcarb' },
+        },
+      },
+    },
+    {
+      name: 'getShoppingList',
+      description: '导出按购买批次与菜场六大分区整理好的采购清单（含已购状态、库存抵扣与可直接发送的文本 text）',
+      inputSchema: { type: 'object', properties: {} },
+    },
+    {
+      name: 'updateDietaryProfile',
+      description: '更新用户的饮食条件、健康标准、晚餐标准、厨具清单、口味偏好、联网校对策略或首页顶部简介（会实时同步至网页）',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          briefIntro: { type: 'string', description: '可选：更新首页顶部「本周饮食方向」简介文案（须成品化、简洁）' },
+          healthGoal: { type: 'string' },
+          dinnerStandard: { type: 'string' },
+          cookware: { type: 'array', items: { type: 'string' } },
+          cookingPreferences: { type: 'array', items: { type: 'string' } },
+          flavorProfile: { type: 'array', items: { type: 'string' } },
+          verificationPolicy: { type: 'object' },
+        },
+      },
+    },
+    {
+      name: 'upsertIndication',
+      description: '新增或修改本周饮食方向胶囊、执行准则与禁忌关键词（如持续抗炎、安神助眠等），联动全局规则检查',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          label: { type: 'string' },
+          shortDot: { type: 'string' },
+          dotColor: { type: 'string' },
+          mood: { type: 'string', enum: ['morning', 'noon', 'evening'] },
+          active: { type: 'boolean' },
+          guideline: { type: 'string' },
+          forbiddenKeywords: { type: 'array', items: { type: 'string' } },
+          briefIntro: { type: 'string', description: '可选：同步更新首页顶部简介' },
+        },
+        required: ['id'],
+      },
+    },
+    {
+      name: 'removeIndication',
+      description: '移除指定的饮食方向/调理标签胶囊',
+      inputSchema: {
+        type: 'object',
+        properties: { id: { type: 'string' } },
+        required: ['id'],
+      },
+    },
+    {
+      name: 'upsertDish',
+      description: '更新指定餐次的菜名、食材、步骤、抗炎贴士与联网核验来源（新增/换菜必须先在小红书或 YouTube 核验真实食谱并附 xhsRef/sourceRef；服务端强制校验来源 URL、烤≠蒸≠煎≠电饭煲、无幽灵蛋清及成品化文案）',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          mealId: { type: 'string', description: '餐次 ID，如 mon-evening、sat-morning（也可用 dayKey + slot 定位）' },
+          dayKey: { type: 'string', enum: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'], description: '可选：与 slot 配合定位餐次（可替代 mealId）' },
+          slot: { type: 'string', enum: ['morning', 'noon', 'evening'], description: '可选：与 dayKey 配合定位餐次' },
+          name: { type: 'string' },
+          calShort: { type: 'array', items: { type: 'string' }, description: '周历卡片简短菜名（1-2行，每行简短防断字）' },
+          subtitle: { type: 'string', description: '餐次一句话简介（成品化生活文案，禁止过程/修改日志措辞）' },
+          careTip: { type: 'string' },
+          vessel: { type: 'string', description: '厨具与单炉先后顺序（如：电饭锅 + 雪平锅 → 平底不粘锅）' },
+          prepHint: { type: 'string', description: '一句话备菜或火候要点提示' },
+          ingredients: {
+            type: 'array',
+            description: '完整替换该餐食材列表（按2人基准量，须与 steps 份量100%一致）',
+            items: {
+              type: 'object',
+              properties: {
+                name: { type: 'string' },
+                qty: { type: 'number' },
+                unit: { type: 'string' },
+                prep: { type: 'string' },
+              },
+              required: ['name', 'qty', 'unit'],
+            },
+          },
+          addIngredient: {
+            type: 'object',
+            description: '追加单项食材',
+            properties: {
+              name: { type: 'string' },
+              qty: { type: 'number' },
+              unit: { type: 'string' },
+              prep: { type: 'string' },
+            },
+            required: ['name', 'qty', 'unit'],
+          },
+          steps: {
+            type: 'array',
+            items: { type: 'string' },
+            description: '完整替换烹饪步骤（建议4-6步详细灶台级指引，含切配尺寸、腌料、火候与熟度判断）',
+          },
+          indications: {
+            type: 'array',
+            items: { type: 'string' },
+            description: '可选：更新该餐对应的饮食方向标签 ID 列表，如 ["anti_inflammatory", "sleep"]',
+          },
+          appendStep: { type: 'string' },
+          metaBadge: { type: 'string' },
+          xhsRef: {
+            type: 'object',
+            description: '必填（新增/换菜时）：小红书（xiaohongshu.com/explore/...）或 YouTube（youtube.com/watch?v=... / youtu.be/...）真实核验来源，严禁编造，须匹配实际烹饪方式与锅具',
+            properties: {
+              noteTitle: { type: 'string' },
+              author: { type: 'string' },
+              likes: { type: 'string' },
+              keyTip: { type: 'string' },
+              url: { type: 'string' },
+              platform: { type: 'string', enum: ['xiaohongshu', 'youtube'] },
+            },
+            required: ['noteTitle', 'author', 'url'],
+          },
+          sourceRef: {
+            type: 'object',
+            description: 'xhsRef 的兼容别名（支持小红书或 YouTube）',
+            properties: {
+              noteTitle: { type: 'string' },
+              author: { type: 'string' },
+              likes: { type: 'string' },
+              keyTip: { type: 'string' },
+              url: { type: 'string' },
+              platform: { type: 'string', enum: ['xiaohongshu', 'youtube'] },
+            },
+            required: ['noteTitle', 'author', 'url'],
+          },
+        },
+      },
+    },
     {
       name: 'swapIngredient',
       description: '全局或指定某天某餐替换食材，自动联动更新菜名、做法步骤、抗炎贴士、六大采购种类与分日采购单',
@@ -110,79 +389,6 @@ export function getMCPTools() {
       },
     },
     {
-      name: 'updateInventory',
-      description: '新增或修改冰箱现有存货，自动抵扣采购清单净购分量',
-      inputSchema: {
-        type: 'object',
-        properties: {
-          name: { type: 'string' },
-          qty: { type: 'number' },
-          delta: { type: 'number' },
-          unit: { type: 'string' },
-        },
-        required: ['name'],
-      },
-    },
-    {
-      name: 'replanProcurement',
-      description: '切换一周采购频次策略并按保鲜度重排批次',
-      inputSchema: {
-        type: 'object',
-        properties: { strategy: { type: 'string', enum: ['once', 'twice', 'thrice'] } },
-        required: ['strategy'],
-      },
-    },
-    {
-      name: 'setServings',
-      description: '调整用餐人数（1-8人），按比例缩放21餐食材用量并重算净采购量',
-      inputSchema: {
-        type: 'object',
-        properties: { count: { type: 'integer', minimum: 1, maximum: 8 } },
-        required: ['count'],
-      },
-    },
-    {
-      name: 'upsertDish',
-      description: '更新指定餐次的菜名、食材、步骤、抗炎贴士与小红书求证来源（所有新增/改菜须先经小红书真实笔记核验并附 xhsRef；原帖烹饪方式与锅具必须与菜品一致，严禁将烤箱/烘烤/空气炸锅做法改为蒸或煎，且 ingredients 份量须与 steps 严格闭合）',
-      inputSchema: {
-        type: 'object',
-        properties: {
-          mealId: { type: 'string' },
-          name: { type: 'string' },
-          careTip: { type: 'string' },
-          appendStep: { type: 'string' },
-          metaBadge: { type: 'string' },
-          xhsRef: {
-            type: 'object',
-            description: '必填（新增/换菜时）：小红书真实笔记求证来源，严禁编造；须匹配菜品实际烹饪方式与锅具（烤≠蒸≠煎≠电饭煲，禁止把烘烤/烤箱/空气炸锅原帖改成蒸或煎）',
-            properties: {
-              noteTitle: { type: 'string' },
-              author: { type: 'string' },
-              likes: { type: 'string' },
-              keyTip: { type: 'string' },
-              url: { type: 'string' },
-            },
-            required: ['noteTitle', 'author', 'url'],
-          },
-        },
-        required: ['mealId'],
-      },
-    },
-    {
-      name: 'upsertIndication',
-      description: '新增或修改近期适应症需求（如持续抗炎、安神助眠等）并联动全局规则巡检',
-      inputSchema: {
-        type: 'object',
-        properties: {
-          id: { type: 'string' },
-          label: { type: 'string' },
-          active: { type: 'boolean' },
-          guideline: { type: 'string' },
-        },
-        required: ['id'],
-      },
-    },
-    {
       name: 'upsertIngredientMeta',
       description: '新增或修正食材的菜场采购种类（六大分区）、生鲜度批次等级与挑菜锁鲜贴士',
       inputSchema: {
@@ -197,6 +403,54 @@ export function getMCPTools() {
       },
     },
     {
+      name: 'setServings',
+      description: '调整用餐人数（1-8人），按比例缩放21餐食材用量并重算采购清单',
+      inputSchema: {
+        type: 'object',
+        properties: { count: { type: 'integer', minimum: 1, maximum: 8 } },
+        required: ['count'],
+      },
+    },
+    {
+      name: 'updateInventory',
+      description: '新增、修改或删除家里冰箱现有存货（传 remove: true 可移除），自动重算采购清单',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          name: { type: 'string' },
+          qty: { type: 'number' },
+          delta: { type: 'number' },
+          unit: { type: 'string' },
+          note: { type: 'string' },
+          remove: { type: 'boolean', description: '为 true 时移除该存货条目' },
+        },
+        required: ['name'],
+      },
+    },
+    {
+      name: 'replanProcurement',
+      description: '切换一周采购频次（once=一次买齐 / twice=两次买 / thrice=三次买）并按新鲜度重排批次',
+      inputSchema: {
+        type: 'object',
+        properties: { strategy: { type: 'string', enum: ['once', 'twice', 'thrice'] } },
+        required: ['strategy'],
+      },
+    },
+    {
+      name: 'updateChecklist',
+      description: '同步勾选或取消采购已购、存货核对、备菜食材与烹饪步骤进度（target: procurement | inventory | prep | steps | clear_procurement），实时推送至打开的页面',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          target: { type: 'string', enum: ['procurement', 'inventory', 'prep', 'steps', 'clear_procurement'] },
+          key: { type: 'string', description: '条目键名（procurement 传食材名或分批键如 杭白菜::b1；prep 传 mealId-ing-idx；steps 传 mealId-step-idx）' },
+          keys: { type: 'array', items: { type: 'string' }, description: '可选：批量勾选多个键' },
+          checked: { type: 'boolean' },
+        },
+        required: ['target'],
+      },
+    },
+    {
       name: 'applyPatch',
       description: '原子事务批量执行多个图谱修改指令，返回 CascadeDiffReport',
       inputSchema: {
@@ -204,6 +458,21 @@ export function getMCPTools() {
         properties: { operations: { type: 'array', items: { type: 'object' } } },
         required: ['operations'],
       },
+    },
+    {
+      name: 'undo',
+      description: '撤销最近一次菜单、饮食档案、存货、采购或勾选修改（支持最多30步撤销）',
+      inputSchema: { type: 'object', properties: {} },
+    },
+    {
+      name: 'redo',
+      description: '重做刚刚撤销的修改',
+      inputSchema: { type: 'object', properties: {} },
+    },
+    {
+      name: 'resetToDefault',
+      description: '重置为默认基准菜单与初始冰箱存货状态',
+      inputSchema: { type: 'object', properties: {} },
     },
   ];
 }
@@ -218,8 +487,45 @@ export class ServerDietGraphEngine {
 
     const snap = JSON.parse(fs.readFileSync(this.snapshotPath, 'utf8'));
     this.defaultState = this._clone(snap.state);
+    if (!this.defaultState.dietaryProfile) this.defaultState.dietaryProfile = this._clone(DEFAULT_DIETARY_PROFILE);
     this.state = this._loadInitialState();
+    if (!this.state.dietaryProfile) this.state.dietaryProfile = this._clone(DEFAULT_DIETARY_PROFILE);
     this.derived = this.computeDerivedGraph(this.state);
+  }
+
+  getDietaryProfile() {
+    return {
+      briefIntro: this.state.briefIntro,
+      dietaryProfile: this._clone(this.state.dietaryProfile || DEFAULT_DIETARY_PROFILE),
+      indications: this._clone(this.state.indications || []),
+    };
+  }
+
+  getShoppingList() {
+    const der = this.derived;
+    const servLabel = { 1: '单人份', 2: '双人份', 3: '三人份', 4: '四人份' }[this.state.servings] || `${this.state.servings}人份`;
+    const lines = [`【佳佳家的饭 · ${servLabel}采购清单】`];
+    der.batches.forEach((b) => {
+      lines.push(`\n■ ${b.title}（${b.items.length}项）`);
+      b.categories.forEach((cat) => {
+        lines.push(`  ${cat.icon} ${cat.title}：`);
+        cat.items.forEach((it) => {
+          const status = it.checked ? '[已买] ' : '';
+          const deduct = it.invQty > 0 ? `（共需${it.totalQty}${it.unit}，家里已有${it.invQty}${it.unit}）` : '';
+          lines.push(`    - ${status}${it.name}：${it.netQty}${it.unit}${deduct}`);
+        });
+      });
+    });
+    lines.push('\n■ 家里常备调味自查：食用油、葱、姜、蒜、生抽、蚝油、料酒、玉米淀粉、白胡椒粉、香油、食用盐、肉桂粉、香草精');
+    return {
+      servings: this.state.servings,
+      strategy: this.state.procurementStrategy,
+      totalBuyItems: der.totalBuyItems,
+      checkedBuyItems: der.checkedBuyItems,
+      coveredByInventory: der.coveredByInventory,
+      batches: der.batches,
+      text: lines.join('\n'),
+    };
   }
 
   _clone(obj) {
@@ -264,11 +570,22 @@ export class ServerDietGraphEngine {
 
   query(filter = {}) {
     const res = [];
+    const kw = String(filter.keyword || '').trim().toLowerCase();
     this.state.days.forEach((d) => {
       if (filter.dayKey && d.dayKey !== filter.dayKey) return;
       d.meals.forEach((m) => {
         if (filter.slot && m.slot !== filter.slot) return;
         if (filter.indication && !(m.indications || []).includes(filter.indication)) return;
+        if (kw) {
+          const hay = [
+            m.name || '',
+            m.subtitle || '',
+            m.careTip || '',
+            ...(m.steps || []),
+            ...(m.ingredients || []).map((i) => i.name || ''),
+          ].join(' ').toLowerCase();
+          if (!hay.includes(kw)) return;
+        }
         res.push({ dayKey: d.dayKey, dayCn: d.dayCn, ...m });
       });
     });
@@ -294,7 +611,7 @@ export class ServerDietGraphEngine {
       day.meals.forEach((meal) => {
         totalMeals++;
         const v = meal.vessel || '';
-        const hasConflict = v.includes('特氟龙') && v.includes('雪平锅') && v.includes('同时');
+        const hasConflict = (v.includes('特氟龙') || v.includes('平底')) && v.includes('雪平锅') && v.includes('同时');
         if (!hasConflict) singleBurnerSafeCount++;
 
         const fullText = [meal.name, meal.subtitle, ...(meal.steps || [])].join(' ');
@@ -324,8 +641,10 @@ export class ServerDietGraphEngine {
           if (dIdx < entry.firstDayIdx) entry.firstDayIdx = dIdx;
           entry.usedInMeals.push({
             mealId: meal.id,
+            dayIdx: dIdx,
             dayCn: day.dayCn,
             slot: meal.slot,
+            qty: scaledQty,
             shortName: (meal.calShort && meal.calShort[0]) || meal.name,
           });
         });
@@ -337,21 +656,22 @@ export class ServerDietGraphEngine {
 
     const strategy = st.procurementStrategy || 'twice';
     const batchDefs = strategy === 'once'
-      ? [{ key: 'b1', title: '周一 · 全周一次集中买齐', badge: '1次买齐 · 附锁鲜指引', dayRange: [0, 6] }]
+      ? [{ key: 'b1', title: '周一 · 一次买齐', badge: '', dayRange: [0, 6] }]
       : strategy === 'thrice'
         ? [
-            { key: 'b1', title: '周一 · 主采购（周一周二鲜菜 + 耐放基底）', badge: '第1批 · 约52%', dayRange: [0, 1] },
-            { key: 'b2', title: '周三 · 补鲜（周三至周五鲜蔬水产）', badge: '第2批 · 约28%', dayRange: [2, 4] },
-            { key: 'b3', title: '周六 · 周末极鲜补货（周六周日鲜材）', badge: '第3批 · 约20%', dayRange: [5, 6] },
+            { key: 'b1', title: '周一 · 第一批（耐放食材 + 周一周二鲜菜）', badge: '', dayRange: [0, 1] },
+            { key: 'b2', title: '周三 · 第二批（周三至周五鲜蔬水产）', badge: '', dayRange: [2, 4] },
+            { key: 'b3', title: '周六 · 第三批（周末新鲜食材）', badge: '', dayRange: [5, 6] },
           ]
         : [
-            { key: 'b1', title: '周一 · 主采购（耐放基底 + 周一至周三鲜材）', badge: '第1批 · 约78%', dayRange: [0, 2] },
-            { key: 'b2', title: '周四 · 轻补鲜（周四至周日鲜蔬水产豆腐）', badge: '第2批 · 约22%', dayRange: [3, 6] },
+            { key: 'b1', title: '周一 · 主采购（耐放食材 + 周一至周三生鲜）', badge: '', dayRange: [0, 2] },
+            { key: 'b2', title: '周四 · 周中补鲜（周四至周日鲜蔬水产豆腐）', badge: '', dayRange: [3, 6] },
           ];
 
     const batches = batchDefs.map((b) => ({ ...b, items: [], categories: [] }));
     const allIngredientsList = [];
     const coveredByInventory = [];
+    const partialInventoryMap = new Map();
     let totalBuyItems = 0;
     let checkedBuyItems = 0;
 
@@ -359,22 +679,52 @@ export class ServerDietGraphEngine {
       const inv = invMap.get(entry.name);
       const invQty = inv ? Number(inv.qty || 0) : 0;
       const netQty = Math.max(0, Math.round((entry.totalQty - invQty) * 10) / 10);
-      const record = {
+      const baseRecord = {
         ...entry,
         invQty,
         netQty,
         invId: inv ? inv.id : null,
+        checkKey: entry.name,
         checked: !!safeCheckedProc[entry.name],
       };
-      allIngredientsList.push(record);
+      allIngredientsList.push(baseRecord);
 
       if (netQty <= 0) {
-        coveredByInventory.push(record);
+        coveredByInventory.push(baseRecord);
         return;
       }
+      if (invQty > 0) partialInventoryMap.set(entry.name, netQty);
 
-      totalBuyItems++;
-      if (record.checked) checkedBuyItems++;
+      if (strategy !== 'once' && entry.perishability === 'high' && invQty === 0) {
+        const grouped = new Map();
+        entry.usedInMeals.forEach((u) => {
+          let bIdx = batchDefs.findIndex((b) => u.dayIdx >= b.dayRange[0] && u.dayIdx <= b.dayRange[1]);
+          if (bIdx < 0) bIdx = 0;
+          if (!grouped.has(bIdx)) grouped.set(bIdx, []);
+          grouped.get(bIdx).push(u);
+        });
+        if (grouped.size > 1) {
+          Array.from(grouped.entries()).sort((a, b) => a[0] - b[0]).forEach(([bIdx, meals]) => {
+            const subQty = Math.round(meals.reduce((s, u) => s + Number(u.qty || 0), 0) * 10) / 10;
+            const checkKey = `${entry.name}::${batchDefs[bIdx].key}`;
+            const checked = !!safeCheckedProc[checkKey];
+            totalBuyItems++;
+            if (checked) checkedBuyItems++;
+            batches[bIdx].items.push({
+              ...entry,
+              totalQty: subQty,
+              netQty: subQty,
+              invQty: 0,
+              invId: null,
+              isSplit: true,
+              usedInMeals: meals,
+              checkKey,
+              checked,
+            });
+          });
+          return;
+        }
+      }
 
       let targetBatchIdx = 0;
       if (strategy === 'twice') {
@@ -394,10 +744,23 @@ export class ServerDietGraphEngine {
           targetBatchIdx = 1;
         }
       }
-      batches[targetBatchIdx].items.push(record);
+
+      const pushedForInv = invQty > 0 && strategy !== 'once' && targetBatchIdx > 0 && entry.usedInMeals.some((u) => u.dayIdx < batchDefs[targetBatchIdx].dayRange[0]);
+      const displayMeals = pushedForInv
+        ? entry.usedInMeals.filter((u) => u.dayIdx >= batchDefs[targetBatchIdx].dayRange[0])
+        : entry.usedInMeals;
+
+      totalBuyItems++;
+      if (baseRecord.checked) checkedBuyItems++;
+      batches[targetBatchIdx].items.push({
+        ...baseRecord,
+        pushedForInv,
+        usedInMeals: displayMeals.length > 0 ? displayMeals : entry.usedInMeals,
+      });
     });
 
     batches.forEach((b) => {
+      b.badge = `${b.items.length} 项`;
       const catMap = new Map();
       MARKET_CATEGORIES.forEach((c) => catMap.set(c.key, { ...c, items: [] }));
       b.items.forEach((it) => {
@@ -416,6 +779,7 @@ export class ServerDietGraphEngine {
       warnings,
       allIngredientsList,
       coveredByInventory,
+      partialInventoryCount: partialInventoryMap.size,
       batches,
       totalBuyItems,
       checkedBuyItems,
@@ -493,23 +857,30 @@ export class ServerDietGraphEngine {
         const raw = Number(args.count ?? args.servings ?? 2);
         const count = Number.isFinite(raw) ? Math.max(1, Math.min(8, Math.round(raw))) : 2;
         this.state.servings = count;
-        return `用餐人数调整为 ${count} 人份，已按比例重算 21 餐用量与净采购分量`;
+        return `用餐人数调整为 ${count} 人份，已按比例更新 21 餐用量与采购清单`;
       }
       case 'replanProcurement': {
         const strat = ['once', 'twice', 'thrice'].includes(args.strategy) ? args.strategy : 'twice';
         this.state.procurementStrategy = strat;
-        const mapName = { once: '1次集中买齐', twice: '2次保鲜采购', thrice: '3次极鲜采购' };
-        return `采购策略切换为「${mapName[strat]}」，已按食材生鲜度重新编排采购批次`;
+        const mapName = { once: '一次买齐', twice: '两次买', thrice: '三次买' };
+        return `采购频次已切换为「${mapName[strat]}」，已按新鲜度重排采购批次`;
       }
       case 'updateInventory': {
         const name = String(args.name || '').trim();
         if (!name) throw new Error('updateInventory 缺少 name');
-        const existing = this.state.inventory.find((x) => x.name === name);
+        const idx = this.state.inventory.findIndex((x) => x.name === name);
+        if (args.remove === true) {
+          if (idx === -1) throw new Error(`未找到存货「${name}」`);
+          this.state.inventory.splice(idx, 1);
+          return `已移除家里存货「${name}」，采购清单已同步更新`;
+        }
+        const existing = idx >= 0 ? this.state.inventory[idx] : null;
         const delta = args.delta !== undefined ? Number(args.delta) : null;
         if (existing) {
-          existing.qty = delta !== null ? Math.max(0, Math.round((existing.qty + delta) * 10) / 10) : Math.max(0, Number(args.qty || 0));
+          existing.qty = delta !== null ? Math.max(0, Math.round((existing.qty + delta) * 10) / 10) : Math.max(0, Number(args.qty !== undefined ? args.qty : existing.qty));
+          if (args.unit) existing.unit = args.unit;
           if (args.note) existing.note = args.note;
-          return `更新冰箱存货「${name}」至 ${existing.qty}${existing.unit}，自动重算净采购差额`;
+          return `已更新家里存货「${name}」至 ${existing.qty}${existing.unit}，采购清单已同步更新`;
         }
         const qty = Math.max(0, Number(args.qty !== undefined ? args.qty : (delta || 0)));
         const unit = args.unit || 'g';
@@ -518,9 +889,48 @@ export class ServerDietGraphEngine {
           name,
           qty,
           unit,
-          note: args.note || 'MCP 新增冰箱存货抵扣',
+          note: args.note || '家中现有存货',
         });
-        return `新增冰箱存货「${name}」${qty}${unit}，已自动从采购单抵扣`;
+        return `已新增家里存货「${name}」${qty}${unit}，采购清单已同步更新`;
+      }
+      case 'updateDietaryProfile': {
+        if (!this.state.dietaryProfile) this.state.dietaryProfile = this._clone(DEFAULT_DIETARY_PROFILE);
+        const dp = this.state.dietaryProfile;
+        if (typeof args.healthGoal === 'string' && args.healthGoal.trim()) dp.healthGoal = args.healthGoal.trim();
+        if (typeof args.dinnerStandard === 'string' && args.dinnerStandard.trim()) dp.dinnerStandard = args.dinnerStandard.trim();
+        if (Array.isArray(args.cookware)) dp.cookware = args.cookware;
+        if (Array.isArray(args.cookingPreferences)) dp.cookingPreferences = args.cookingPreferences;
+        if (Array.isArray(args.flavorProfile)) dp.flavorProfile = args.flavorProfile;
+        if (args.verificationPolicy && typeof args.verificationPolicy === 'object') {
+          dp.verificationPolicy = { ...(dp.verificationPolicy || {}), ...args.verificationPolicy };
+        }
+        if (typeof args.briefIntro === 'string' && args.briefIntro.trim()) {
+          this.state.briefIntro = args.briefIntro.trim();
+        }
+        return '已更新饮食档案与首页方向说明，网页已实时同步';
+      }
+      case 'updateChecklist': {
+        const target = args.target;
+        const checked = args.checked !== undefined ? Boolean(args.checked) : true;
+        const keys = Array.isArray(args.keys) ? args.keys : (args.key ? [args.key] : (args.name ? [args.name] : []));
+        if (target === 'clear_procurement') {
+          this.state.checkedProcurement = {};
+          this.state.checklistUpdatedAt = Date.now();
+          return '已清空采购已购勾选';
+        }
+        const mapByTarget = {
+          procurement: 'checkedProcurement',
+          inventory: 'checkedInventory',
+          prep: 'checkedPrepIngs',
+          steps: 'checkedSteps',
+        };
+        const field = mapByTarget[target];
+        if (!field) throw new Error(`无效 target: ${target}`);
+        if (!this.state[field]) this.state[field] = {};
+        if (!keys.length) throw new Error('updateChecklist 缺少 key 或 keys');
+        keys.forEach((k) => { this.state[field][String(k)] = checked; });
+        this.state.checklistUpdatedAt = Date.now();
+        return `已${checked ? '勾选' : '取消勾选'} ${keys.length} 项（${target}），网页已实时同步`;
       }
       case 'upsertIngredientMeta': {
         const name = String(args.name || '').trim();
@@ -586,39 +996,42 @@ export class ServerDietGraphEngine {
           if (found) { targetMeal = found; break; }
         }
         if (!targetMeal) throw new Error(`未找到餐次 ${mealId || (args.dayKey + '-' + args.slot)}`);
+        const normalizedRef = validateDishUpdate(targetMeal, args);
         if (args.name) targetMeal.name = args.name;
         if (args.calShort) targetMeal.calShort = args.calShort;
-        if (args.subtitle) targetMeal.subtitle = args.subtitle;
-        if (args.careTip) targetMeal.careTip = args.careTip;
+        if (args.subtitle !== undefined) targetMeal.subtitle = args.subtitle;
+        if (args.careTip !== undefined) targetMeal.careTip = args.careTip;
         if (args.vessel) targetMeal.vessel = args.vessel;
-        if (args.prepHint) targetMeal.prepHint = args.prepHint;
+        if (args.prepHint !== undefined) targetMeal.prepHint = args.prepHint;
         if (Array.isArray(args.ingredients)) targetMeal.ingredients = args.ingredients;
         if (Array.isArray(args.steps)) targetMeal.steps = args.steps;
+        if (Array.isArray(args.indications)) targetMeal.indications = args.indications;
         if (args.appendStep) targetMeal.steps.push(args.appendStep);
         if (args.addIngredient) targetMeal.ingredients.push(args.addIngredient);
         if (args.metaBadge) targetMeal.metaBadge = args.metaBadge;
-        if (args.xhsRef && typeof args.xhsRef === 'object') targetMeal.xhsRef = args.xhsRef;
+        if (normalizedRef) targetMeal.xhsRef = normalizedRef;
         return `已更新餐次「${targetMeal.name}」的食谱与做法，关联采购清单已重算`;
       }
       case 'upsertIndication': {
-        const id = args.id || ('ind-' + Date.now());
+        const { briefIntro, ...indFields } = args;
+        const id = indFields.id || ('ind-' + Date.now());
         const existing = this.state.indications.find((x) => x.id === id);
         if (existing) {
-          Object.assign(existing, args);
+          Object.assign(existing, { ...indFields, id });
         } else {
           this.state.indications.push({
             id,
-            active: args.active !== false,
-            label: args.label || '新增调理需求',
-            shortDot: args.shortDot || '定制',
-            dotColor: args.dotColor || '#2F6F5E',
-            mood: args.mood || 'noon',
-            guideline: args.guideline || '已按最新个人需求定制饮食准则。',
-            forbiddenKeywords: args.forbiddenKeywords || [],
+            active: indFields.active !== false,
+            label: indFields.label || '新增饮食方向',
+            shortDot: indFields.shortDot || '定制',
+            dotColor: indFields.dotColor || '#2F6F5E',
+            mood: indFields.mood || 'noon',
+            guideline: indFields.guideline || '已按个人需求定制饮食准则。',
+            forbiddenKeywords: Array.isArray(indFields.forbiddenKeywords) ? indFields.forbiddenKeywords : [],
           });
         }
-        if (args.briefIntro) this.state.briefIntro = args.briefIntro;
-        return `已更新适应症与调理需求「${args.label || id}」，顶部简介与全局巡检已联动`;
+        if (typeof briefIntro === 'string' && briefIntro.trim()) this.state.briefIntro = briefIntro.trim();
+        return `已更新饮食方向「${indFields.label || id}」，顶部简介与规则检查已同步`;
       }
       case 'toggleIndication': {
         const ind = this.state.indications.find((x) => x.id === args.id);
@@ -676,7 +1089,7 @@ export class ServerDietGraphEngine {
     this.lastCascadeReport = {
       timestamp: new Date().toLocaleTimeString('zh-CN', { hour12: false }),
       version: 1,
-      summary: ['🔄 已恢复「佳佳家饮食推荐」小红书核验基准图谱'],
+      summary: ['🔄 已恢复「佳佳家的饭」默认菜单与存货'],
       procurementChanges: [],
       warningCount: this.derived.warnings.length,
     };

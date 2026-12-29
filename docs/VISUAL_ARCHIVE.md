@@ -1,4 +1,4 @@
-# 佳佳家饮食推荐 · 严格视觉留档规范 (VISUAL_ARCHIVE.md)
+# 佳佳家的饭 · 严格视觉留档规范 (VISUAL_ARCHIVE.md)
 
 > 版本基线：v5.1.1 | 视觉主题：「霜竹白玉（Light）」×「夜雨青墨（Dark）」
 

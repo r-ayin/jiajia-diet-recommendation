@@ -1,6 +1,365 @@
 {
   "tools": [
     {
+      "name": "getDietaryProfile",
+      "description": "读取佳佳家的饭用户的饮食条件、健康标准、厨具清单、口味偏好、顶部简介及小红书/YouTube 联网核验规则（改菜或推荐前务必先调用）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "getState",
+      "description": "读取当前完整饮食菜单、饮食档案、冰箱存货、用餐人数、饮食方向与自动汇总的采购清单",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "queryMeals",
+      "description": "按关键词、星期、餐次或饮食标签筛选查询当前21餐菜品详情",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "keyword": {
+            "type": "string",
+            "description": "按菜名/食材/做法关键词筛选"
+          },
+          "dayKey": {
+            "type": "string",
+            "enum": [
+              "mon",
+              "tue",
+              "wed",
+              "thu",
+              "fri",
+              "sat",
+              "sun"
+            ]
+          },
+          "slot": {
+            "type": "string",
+            "enum": [
+              "morning",
+              "noon",
+              "evening"
+            ]
+          },
+          "indication": {
+            "type": "string",
+            "description": "可选：按饮食方向 ID 筛选，如 anti_inflammatory、sleep、lowcarb"
+          }
+        }
+      }
+    },
+    {
+      "name": "getShoppingList",
+      "description": "导出按购买批次与菜场六大分区整理好的采购清单（含已购状态、库存抵扣与可直接发送的文本 text）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "updateDietaryProfile",
+      "description": "更新用户的饮食条件、健康标准、晚餐标准、厨具清单、口味偏好、联网校对策略或首页顶部简介（会实时同步至网页）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "briefIntro": {
+            "type": "string",
+            "description": "可选：更新首页顶部「本周饮食方向」简介文案（须成品化、简洁）"
+          },
+          "healthGoal": {
+            "type": "string"
+          },
+          "dinnerStandard": {
+            "type": "string"
+          },
+          "cookware": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cookingPreferences": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "flavorProfile": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "verificationPolicy": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "name": "upsertIndication",
+      "description": "新增或修改本周饮食方向胶囊、执行准则与禁忌关键词（如持续抗炎、安神助眠等），联动全局规则检查",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "shortDot": {
+            "type": "string"
+          },
+          "dotColor": {
+            "type": "string"
+          },
+          "mood": {
+            "type": "string",
+            "enum": [
+              "morning",
+              "noon",
+              "evening"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "guideline": {
+            "type": "string"
+          },
+          "forbiddenKeywords": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "briefIntro": {
+            "type": "string",
+            "description": "可选：同步更新首页顶部简介"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "removeIndication",
+      "description": "移除指定的饮食方向/调理标签胶囊",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "upsertDish",
+      "description": "更新指定餐次的菜名、食材、步骤、抗炎贴士与联网核验来源（新增/换菜必须先在小红书或 YouTube 核验真实食谱并附 xhsRef/sourceRef；服务端强制校验来源 URL、烤≠蒸≠煎≠电饭煲、无幽灵蛋清及成品化文案）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "mealId": {
+            "type": "string",
+            "description": "餐次 ID，如 mon-evening、sat-morning（也可用 dayKey + slot 定位）"
+          },
+          "dayKey": {
+            "type": "string",
+            "enum": [
+              "mon",
+              "tue",
+              "wed",
+              "thu",
+              "fri",
+              "sat",
+              "sun"
+            ],
+            "description": "可选：与 slot 配合定位餐次（可替代 mealId）"
+          },
+          "slot": {
+            "type": "string",
+            "enum": [
+              "morning",
+              "noon",
+              "evening"
+            ],
+            "description": "可选：与 dayKey 配合定位餐次"
+          },
+          "name": {
+            "type": "string"
+          },
+          "calShort": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "周历卡片简短菜名（1-2行，每行简短防断字）"
+          },
+          "subtitle": {
+            "type": "string",
+            "description": "餐次一句话简介（成品化生活文案，禁止过程/修改日志措辞）"
+          },
+          "careTip": {
+            "type": "string"
+          },
+          "vessel": {
+            "type": "string",
+            "description": "厨具与单炉先后顺序（如：电饭锅 + 雪平锅 → 平底不粘锅）"
+          },
+          "prepHint": {
+            "type": "string",
+            "description": "一句话备菜或火候要点提示"
+          },
+          "ingredients": {
+            "type": "array",
+            "description": "完整替换该餐食材列表（按2人基准量，须与 steps 份量100%一致）",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "qty": {
+                  "type": "number"
+                },
+                "unit": {
+                  "type": "string"
+                },
+                "prep": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "qty",
+                "unit"
+              ]
+            }
+          },
+          "addIngredient": {
+            "type": "object",
+            "description": "追加单项食材",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "qty": {
+                "type": "number"
+              },
+              "unit": {
+                "type": "string"
+              },
+              "prep": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "qty",
+              "unit"
+            ]
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "完整替换烹饪步骤（建议4-6步详细灶台级指引，含切配尺寸、腌料、火候与熟度判断）"
+          },
+          "indications": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "可选：更新该餐对应的饮食方向标签 ID 列表，如 [\"anti_inflammatory\", \"sleep\"]"
+          },
+          "appendStep": {
+            "type": "string"
+          },
+          "metaBadge": {
+            "type": "string"
+          },
+          "xhsRef": {
+            "type": "object",
+            "description": "必填（新增/换菜时）：小红书（xiaohongshu.com/explore/...）或 YouTube（youtube.com/watch?v=... / youtu.be/...）真实核验来源，严禁编造，须匹配实际烹饪方式与锅具",
+            "properties": {
+              "noteTitle": {
+                "type": "string"
+              },
+              "author": {
+                "type": "string"
+              },
+              "likes": {
+                "type": "string"
+              },
+              "keyTip": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "platform": {
+                "type": "string",
+                "enum": [
+                  "xiaohongshu",
+                  "youtube"
+                ]
+              }
+            },
+            "required": [
+              "noteTitle",
+              "author",
+              "url"
+            ]
+          },
+          "sourceRef": {
+            "type": "object",
+            "description": "xhsRef 的兼容别名（支持小红书或 YouTube）",
+            "properties": {
+              "noteTitle": {
+                "type": "string"
+              },
+              "author": {
+                "type": "string"
+              },
+              "likes": {
+                "type": "string"
+              },
+              "keyTip": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "platform": {
+                "type": "string",
+                "enum": [
+                  "xiaohongshu",
+                  "youtube"
+                ]
+              }
+            },
+            "required": [
+              "noteTitle",
+              "author",
+              "url"
+            ]
+          }
+        }
+      }
+    },
+    {
       "name": "swapIngredient",
       "description": "全局或指定某天某餐替换食材，自动联动更新菜名、做法步骤、抗炎贴士、六大采购种类与分日采购单",
       "inputSchema": {
@@ -55,144 +414,6 @@
       }
     },
     {
-      "name": "updateInventory",
-      "description": "新增或修改冰箱现有存货，自动抵扣采购清单净购分量",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string"
-          },
-          "qty": {
-            "type": "number"
-          },
-          "delta": {
-            "type": "number"
-          },
-          "unit": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "name"
-        ]
-      }
-    },
-    {
-      "name": "replanProcurement",
-      "description": "切换一周采购频次策略并按保鲜度重排批次",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "strategy": {
-            "type": "string",
-            "enum": [
-              "once",
-              "twice",
-              "thrice"
-            ]
-          }
-        },
-        "required": [
-          "strategy"
-        ]
-      }
-    },
-    {
-      "name": "setServings",
-      "description": "调整用餐人数（1-8人），按比例缩放21餐食材用量并重算净采购量",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "count": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 8
-          }
-        },
-        "required": [
-          "count"
-        ]
-      }
-    },
-    {
-      "name": "upsertDish",
-      "description": "更新指定餐次的菜名、食材、步骤、抗炎贴士与小红书求证来源（所有新增/改菜须先经小红书真实笔记核验并附 xhsRef；原帖烹饪方式与锅具必须与菜品一致，严禁将烤箱/烘烤/空气炸锅做法改为蒸或煎，且 ingredients 份量须与 steps 严格闭合）",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "mealId": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "careTip": {
-            "type": "string"
-          },
-          "appendStep": {
-            "type": "string"
-          },
-          "metaBadge": {
-            "type": "string"
-          },
-          "xhsRef": {
-            "type": "object",
-            "description": "必填（新增/换菜时）：小红书真实笔记求证来源，严禁编造；须匹配菜品实际烹饪方式与锅具（烤≠蒸≠煎≠电饭煲，禁止把烘烤/烤箱/空气炸锅原帖改成蒸或煎）",
-            "properties": {
-              "noteTitle": {
-                "type": "string"
-              },
-              "author": {
-                "type": "string"
-              },
-              "likes": {
-                "type": "string"
-              },
-              "keyTip": {
-                "type": "string"
-              },
-              "url": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "noteTitle",
-              "author",
-              "url"
-            ]
-          }
-        },
-        "required": [
-          "mealId"
-        ]
-      }
-    },
-    {
-      "name": "upsertIndication",
-      "description": "新增或修改近期适应症需求（如持续抗炎、安神助眠等）并联动全局规则巡检",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "label": {
-            "type": "string"
-          },
-          "active": {
-            "type": "boolean"
-          },
-          "guideline": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id"
-        ]
-      }
-    },
-    {
       "name": "upsertIngredientMeta",
       "description": "新增或修正食材的菜场采购种类（六大分区）、生鲜度批次等级与挑菜锁鲜贴士",
       "inputSchema": {
@@ -232,6 +453,110 @@
       }
     },
     {
+      "name": "setServings",
+      "description": "调整用餐人数（1-8人），按比例缩放21餐食材用量并重算采购清单",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8
+          }
+        },
+        "required": [
+          "count"
+        ]
+      }
+    },
+    {
+      "name": "updateInventory",
+      "description": "新增、修改或删除家里冰箱现有存货（传 remove: true 可移除），自动重算采购清单",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "qty": {
+            "type": "number"
+          },
+          "delta": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "remove": {
+            "type": "boolean",
+            "description": "为 true 时移除该存货条目"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    {
+      "name": "replanProcurement",
+      "description": "切换一周采购频次（once=一次买齐 / twice=两次买 / thrice=三次买）并按新鲜度重排批次",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "once",
+              "twice",
+              "thrice"
+            ]
+          }
+        },
+        "required": [
+          "strategy"
+        ]
+      }
+    },
+    {
+      "name": "updateChecklist",
+      "description": "同步勾选或取消采购已购、存货核对、备菜食材与烹饪步骤进度（target: procurement | inventory | prep | steps | clear_procurement），实时推送至打开的页面",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string",
+            "enum": [
+              "procurement",
+              "inventory",
+              "prep",
+              "steps",
+              "clear_procurement"
+            ]
+          },
+          "key": {
+            "type": "string",
+            "description": "条目键名（procurement 传食材名或分批键如 杭白菜::b1；prep 传 mealId-ing-idx；steps 传 mealId-step-idx）"
+          },
+          "keys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "可选：批量勾选多个键"
+          },
+          "checked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "target"
+        ]
+      }
+    },
+    {
       "name": "applyPatch",
       "description": "原子事务批量执行多个图谱修改指令，返回 CascadeDiffReport",
       "inputSchema": {
@@ -247,6 +572,30 @@
         "required": [
           "operations"
         ]
+      }
+    },
+    {
+      "name": "undo",
+      "description": "撤销最近一次菜单、饮食档案、存货、采购或勾选修改（支持最多30步撤销）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "redo",
+      "description": "重做刚刚撤销的修改",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "resetToDefault",
+      "description": "重置为默认基准菜单与初始冰箱存货状态",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
       }
     }
   ]

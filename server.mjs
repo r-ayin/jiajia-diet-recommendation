@@ -23,6 +23,36 @@ const BASE_HEADERS = {
   'X-Frame-Options': 'SAMEORIGIN',
 };
 
+const sseClients = new Set();
+const MAX_SSE_CLIENTS = 200;
+
+function broadcastStateUpdate(reason = 'updated') {
+  if (sseClients.size === 0) return;
+  const { state } = engine.getState();
+  const payload = `event: state_update\ndata: ${JSON.stringify({
+    stateVersion: state.version,
+    updatedAt: new Date().toISOString(),
+    reason,
+  })}\n\n`;
+  for (const client of sseClients) {
+    try {
+      client.write(payload);
+    } catch (_) {
+      sseClients.delete(client);
+    }
+  }
+}
+
+setInterval(() => {
+  for (const client of sseClients) {
+    try {
+      client.write(': ping\n\n');
+    } catch (_) {
+      sseClients.delete(client);
+    }
+  }
+}, 25000).unref();
+
 function sendJson(res, status, obj, extraHeaders = {}) {
   const body = JSON.stringify(obj);
   res.writeHead(status, {
@@ -97,12 +127,18 @@ function readJsonBody(req) {
   });
 }
 
+const READ_ONLY_TOOLS = new Set(['getDietaryProfile', 'getState', 'queryMeals', 'getShoppingList']);
+
 function handleMcpToolCall(name, args = {}) {
   switch (name) {
+    case 'getDietaryProfile':
+      return { ok: true, ...engine.getDietaryProfile() };
     case 'getState':
       return { ok: true, ...engine.getState() };
     case 'queryMeals':
       return { ok: true, meals: engine.query(args || {}) };
+    case 'getShoppingList':
+      return { ok: true, ...engine.getShoppingList() };
     case 'undo':
       return { ...engine.undo(), ...engine.getState() };
     case 'redo':
@@ -152,7 +188,14 @@ async function handleMcpRpc(req, res) {
       result: {
         protocolVersion: '2025-03-26',
         capabilities: { tools: {} },
-        serverInfo: { name: 'jiajia-diet-mcp', version: '1.0.0' },
+        serverInfo: { name: 'jiajia-meals-mcp', title: '佳佳家的饭 MCP', version: '5.8.0' },
+        instructions: [
+          '本服务是家庭饮食看板「佳佳家的饭」的实时后端；所有写入操作都会持久化并通过 SSE 秒级同步到已打开的网页。',
+          '1. 在修改菜单或推荐菜品前，务必先调用 getDietaryProfile 与 getState / queryMeals，读取用户的饮食条件、健康标准、厨具清单、口味偏好和当前 21 餐。',
+          '2. 新增或替换菜品时，必须先联网校对真实的小红书（xiaohongshu.com/explore/...）或 YouTube（youtube.com/watch?v=... / youtube.com/shorts/... / youtu.be/...）食谱，并传入 xhsRef（或 sourceRef），严禁编造标题、作者或链接。',
+          '3. 严守同烹饪方式与同锅具原则（烤≠蒸≠煎≠电饭煲）：原食谱为烤箱/空气炸锅做法的，绝不允许改成蒸、煎或电饭煲；尽量不蒸鱼、蒸肉。',
+          '4. 食材表 ingredients、4–6 步详细灶台级步骤 steps 与原食谱按人数换算后的比例必须 100% 一致，零幽灵配料；文案保持成品化日常表达，禁止过程性或修改日志词。',
+        ].join('\n'),
       },
     });
     return;
@@ -184,6 +227,9 @@ async function handleMcpRpc(req, res) {
       return;
     }
     const result = handleMcpToolCall(toolName, toolArgs);
+    if (result.ok !== false && !READ_ONLY_TOOLS.has(toolName)) {
+      broadcastStateUpdate(toolName);
+    }
     sendJson(res, 200, {
       jsonrpc: '2.0',
       id,
@@ -222,7 +268,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, {
         ...BASE_HEADERS,
         'Content-Type': 'text/html; charset=utf-8',
-        'Cache-Control': 'no-cache',
+        'Cache-Control': 'no-store, no-cache, must-revalidate',
       });
       res.end(html);
       return;
@@ -232,12 +278,32 @@ const server = http.createServer(async (req, res) => {
       const { state, derived } = engine.getState();
       sendJson(res, 200, {
         ok: true,
-        service: 'jiajia-diet',
-        version: '5.4.0',
+        service: 'jiajia-meals',
+        version: '5.8.0',
         meals: derived.totalMeals,
         stateVersion: state.version,
         authConfigured: Boolean(MCP_API_KEY),
       });
+      return;
+    }
+
+    if (method === 'GET' && pathname === '/api/events') {
+      if (sseClients.size >= MAX_SSE_CLIENTS) {
+        sendJson(res, 503, { ok: false, error: 'Too many SSE connections' });
+        return;
+      }
+      res.writeHead(200, {
+        ...BASE_HEADERS,
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache, no-transform',
+        'Connection': 'keep-alive',
+        'X-Accel-Buffering': 'no',
+      });
+      res.write(`event: connected\ndata: ${JSON.stringify({ stateVersion: engine.getState().state.version })}\n\n`);
+      sseClients.add(res);
+      const cleanup = () => sseClients.delete(res);
+      req.on('close', cleanup);
+      res.on('error', cleanup);
       return;
     }
 
@@ -252,8 +318,19 @@ const server = http.createServer(async (req, res) => {
     }
 
     // Key-protected MCP & mutation endpoints
-    if (method === 'POST' && pathname === '/api/mcp') {
-      await handleMcpRpc(req, res);
+    if (pathname === '/api/mcp') {
+      if (method === 'POST') {
+        await handleMcpRpc(req, res);
+        return;
+      }
+      if (method === 'OPTIONS') {
+        res.writeHead(204, { ...BASE_HEADERS, Allow: 'POST, OPTIONS' });
+        res.end();
+        return;
+      }
+      sendJson(res, 405, { ok: false, error: 'Method Not Allowed: /api/mcp 仅支持 POST JSON-RPC 2.0' }, {
+        Allow: 'POST, OPTIONS',
+      });
       return;
     }
 
@@ -264,6 +341,7 @@ const server = http.createServer(async (req, res) => {
         ? body
         : (Array.isArray(body?.operations) ? body.operations : (body?.tool ? [body] : null));
       const result = engine.applyPatch(ops);
+      if (result.ok) broadcastStateUpdate('patch');
       sendJson(res, result.ok ? 200 : 400, { ...result, ...(result.ok ? engine.getState() : {}) });
       return;
     }
@@ -271,6 +349,7 @@ const server = http.createServer(async (req, res) => {
     if (method === 'POST' && pathname === '/api/undo') {
       if (!requireAuth(req, res)) return;
       const result = engine.undo();
+      if (result.ok) broadcastStateUpdate('undo');
       sendJson(res, result.ok ? 200 : 400, { ...result, ...engine.getState() });
       return;
     }
@@ -278,6 +357,7 @@ const server = http.createServer(async (req, res) => {
     if (method === 'POST' && pathname === '/api/redo') {
       if (!requireAuth(req, res)) return;
       const result = engine.redo();
+      if (result.ok) broadcastStateUpdate('redo');
       sendJson(res, result.ok ? 200 : 400, { ...result, ...engine.getState() });
       return;
     }
@@ -285,6 +365,7 @@ const server = http.createServer(async (req, res) => {
     if (method === 'POST' && pathname === '/api/reset') {
       if (!requireAuth(req, res)) return;
       const result = engine.resetToDefault();
+      broadcastStateUpdate('reset');
       sendJson(res, 200, { ...result, ...engine.getState() });
       return;
     }
