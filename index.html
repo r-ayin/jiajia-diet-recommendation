@@ -816,6 +816,21 @@
       { key: 'sun', cn: '周日', en: 'SUN', idx: 6 }
     ];
 
+    const SHANGHAI_WEEKDAY_MAP = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
+
+    function getTodayDayIdxShanghai() {
+      try {
+        const wd = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Shanghai', weekday: 'short' }).format(new Date());
+        if (Object.prototype.hasOwnProperty.call(SHANGHAI_WEEKDAY_MAP, wd)) return SHANGHAI_WEEKDAY_MAP[wd];
+      } catch (_) {}
+      return (new Date().getDay() + 6) % 7;
+    }
+
+    function getRotatedDayIndices(startIdx = getTodayDayIdxShanghai()) {
+      const s = ((Number(startIdx) % 7) + 7) % 7;
+      return Array.from({ length: 7 }, (_, i) => (s + i) % 7);
+    }
+
     /* 食材元数据字典（决定菜场分区、生鲜度等级 perishability、挑菜与锁鲜贴士）
        perishability: 'high' (鲜叶菜/鲜鱼豆腐，适合分批补鲜), 'medium' (半耐放), 'low' (根茎/调味/烘焙/干货，适合周一一次买齐) */
     const INGREDIENT_CATALOG = {
@@ -2599,7 +2614,7 @@
         this.redoStack = [];
       }
 
-      computeDerivedGraph(st) {
+      computeDerivedGraph(st, startDayIdx = getTodayDayIdxShanghai()) {
         const ratio = (st.servings || 2) / (st.baseServings || 2);
         const aggMap = new Map();
         const warnings = [];
@@ -2613,7 +2628,12 @@
           (x.forbiddenKeywords || []).map((kw) => ({ kw, indLabel: x.label }))
         );
 
-        st.days.forEach((day, dIdx) => {
+        const dayOrder = getRotatedDayIndices(startDayIdx);
+        const labelDay = (pos) => st.days[dayOrder[pos]]?.dayCn || DAY_META[dayOrder[pos]].cn;
+
+        dayOrder.forEach((dIdx, dayPos) => {
+          const day = st.days[dIdx];
+          if (!day) return;
           day.meals.forEach((meal) => {
             totalMeals++;
             const v = meal.vessel || '';
@@ -2640,15 +2660,20 @@
                   perishability: meta.perishability,
                   tip: meta.tip,
                   firstDayIdx: dIdx,
+                  firstDayPos: dayPos,
                   usedInMeals: []
                 });
               }
               const entry = aggMap.get(ing.name);
               entry.totalQty = Math.round((entry.totalQty + scaledQty) * 10) / 10;
-              if (dIdx < entry.firstDayIdx) entry.firstDayIdx = dIdx;
+              if (dayPos < entry.firstDayPos) {
+                entry.firstDayPos = dayPos;
+                entry.firstDayIdx = dIdx;
+              }
               entry.usedInMeals.push({
                 mealId: meal.id,
                 dayIdx: dIdx,
+                dayPos,
                 dayCn: day.dayCn,
                 slot: meal.slot,
                 qty: scaledQty,
@@ -2665,16 +2690,16 @@
 
         const strategy = st.procurementStrategy || 'twice';
         const batchDefs = strategy === 'once'
-          ? [{ key: 'b1', title: '周一 · 一次买齐', badge: '', dayRange: [0, 6] }]
+          ? [{ key: 'b1', title: `${labelDay(0)} · 一次买齐`, badge: '', posRange: [0, 6], dayRange: [0, 6] }]
           : strategy === 'thrice'
             ? [
-                { key: 'b1', title: '周一 · 第一批（耐放食材 + 周一周二鲜菜）', badge: '', dayRange: [0, 1] },
-                { key: 'b2', title: '周三 · 第二批（周三至周五鲜蔬水产）', badge: '', dayRange: [2, 4] },
-                { key: 'b3', title: '周六 · 第三批（周末新鲜食材）', badge: '', dayRange: [5, 6] }
+                { key: 'b1', title: `${labelDay(0)} · 第一批（耐放食材 + ${labelDay(0)}${labelDay(1)}鲜菜）`, badge: '', posRange: [0, 1], dayRange: [0, 1] },
+                { key: 'b2', title: `${labelDay(2)} · 第二批（${labelDay(2)}至${labelDay(4)}鲜蔬水产）`, badge: '', posRange: [2, 4], dayRange: [2, 4] },
+                { key: 'b3', title: `${labelDay(5)} · 第三批（${labelDay(5)}${labelDay(6)}新鲜食材）`, badge: '', posRange: [5, 6], dayRange: [5, 6] }
               ]
             : [
-                { key: 'b1', title: '周一 · 主采购（耐放食材 + 周一至周三生鲜）', badge: '', dayRange: [0, 2] },
-                { key: 'b2', title: '周四 · 周中补鲜（周四至周日鲜蔬水产豆腐）', badge: '', dayRange: [3, 6] }
+                { key: 'b1', title: `${labelDay(0)} · 主采购（耐放食材 + ${labelDay(0)}至${labelDay(2)}生鲜）`, badge: '', posRange: [0, 2], dayRange: [0, 2] },
+                { key: 'b2', title: `${labelDay(3)} · 周中补鲜（${labelDay(3)}至${labelDay(6)}鲜蔬水产豆腐）`, badge: '', posRange: [3, 6], dayRange: [3, 6] }
               ];
 
         const batches = batchDefs.map((b) => ({ ...b, items: [], categories: [] }));
@@ -2704,11 +2729,11 @@
           }
           if (invQty > 0) partialInventoryMap.set(entry.name, netQty);
 
-          // 高易腐食材（无库存抵扣时）跨批次自动按餐次拆量，避免周一屯一整周叶菜
+          // 高易腐食材（无库存抵扣时）跨批次自动按餐次拆量，避免首日屯一整周叶菜
           if (strategy !== 'once' && entry.perishability === 'high' && invQty === 0) {
             const grouped = new Map();
             entry.usedInMeals.forEach((u) => {
-              let bIdx = batchDefs.findIndex((b) => u.dayIdx >= b.dayRange[0] && u.dayIdx <= b.dayRange[1]);
+              let bIdx = batchDefs.findIndex((b) => u.dayPos >= b.posRange[0] && u.dayPos <= b.posRange[1]);
               if (bIdx < 0) bIdx = 0;
               if (!grouped.has(bIdx)) grouped.set(bIdx, []);
               grouped.get(bIdx).push(u);
@@ -2738,9 +2763,9 @@
 
           let targetBatchIdx = 0;
           if (strategy === 'twice') {
-            if (entry.firstDayIdx >= 3 && entry.perishability !== 'low') {
+            if (entry.firstDayPos >= 3 && entry.perishability !== 'low') {
               targetBatchIdx = 1;
-            } else if (entry.firstDayIdx >= 3 && (entry.name === '鸡蛋' || entry.name === '白萝卜')) {
+            } else if (entry.firstDayPos >= 3 && (entry.name === '鸡蛋' || entry.name === '白萝卜')) {
               targetBatchIdx = 1;
             } else if (invQty > 0 && (entry.name === '去皮鸡琵琶腿' || entry.name === '鸡蛋' || entry.name === '白萝卜')) {
               targetBatchIdx = 1;
@@ -2748,16 +2773,16 @@
           } else if (strategy === 'thrice') {
             if (entry.perishability === 'low' && invQty === 0) {
               targetBatchIdx = 0;
-            } else if (entry.firstDayIdx >= 5) {
+            } else if (entry.firstDayPos >= 5) {
               targetBatchIdx = 2;
-            } else if (entry.firstDayIdx >= 2) {
+            } else if (entry.firstDayPos >= 2) {
               targetBatchIdx = 1;
             }
           }
 
-          const pushedForInv = invQty > 0 && strategy !== 'once' && targetBatchIdx > 0 && entry.usedInMeals.some((u) => u.dayIdx < batchDefs[targetBatchIdx].dayRange[0]);
+          const pushedForInv = invQty > 0 && strategy !== 'once' && targetBatchIdx > 0 && entry.usedInMeals.some((u) => u.dayPos < batchDefs[targetBatchIdx].posRange[0]);
           const displayMeals = pushedForInv
-            ? entry.usedInMeals.filter((u) => u.dayIdx >= batchDefs[targetBatchIdx].dayRange[0])
+            ? entry.usedInMeals.filter((u) => u.dayPos >= batchDefs[targetBatchIdx].posRange[0])
             : entry.usedInMeals;
 
           totalBuyItems++;
@@ -3153,15 +3178,27 @@
 
     /* ==================== 四、 全局 UI 状态与多端 Agent SDK ==================== */
     function getTodayDayIdx() {
-      return (new Date().getDay() + 6) % 7;
+      return getTodayDayIdxShanghai();
     }
 
-    function getRotatedDayIndices() {
-      const start = getTodayDayIdx();
-      return Array.from({ length: 7 }, (_, i) => (start + i) % 7);
-    }
+    let currentTodayDayIdx = getTodayDayIdx();
+    let selectedDayIdx = currentTodayDayIdx;
 
-    let selectedDayIdx = getTodayDayIdx();
+    function checkDayRollover() {
+      const nextToday = getTodayDayIdx();
+      if (nextToday === currentTodayDayIdx) return;
+      const wasOnOldToday = selectedDayIdx === currentTodayDayIdx;
+      currentTodayDayIdx = nextToday;
+      if (wasOnOldToday) selectedDayIdx = nextToday;
+      engine.derived = engine.computeDerivedGraph(engine.state, nextToday);
+      renderAllViews();
+      if (document.getElementById('procurement-modal')?.classList.contains('is-open')) {
+        renderProcurementModalBody();
+      }
+      if (activeRecipeMealId && document.getElementById('recipe-modal')?.classList.contains('is-open')) {
+        window.openRecipeModal(activeRecipeMealId);
+      }
+    }
     let activeIndicationFilter = null;
     let activeBatchFilter = 'all';
     let activeRecipeMealId = null;
@@ -3330,11 +3367,16 @@
       if (!window.__jiajiaLiveVisibilityBound) {
         window.__jiajiaLiveVisibilityBound = true;
         document.addEventListener('visibilitychange', () => {
-          if (!document.hidden) scheduleHydrate({ notifyOnChange: true });
+          if (!document.hidden) {
+            checkDayRollover();
+            scheduleHydrate({ notifyOnChange: true });
+          }
         });
         window.addEventListener('focus', () => {
+          checkDayRollover();
           scheduleHydrate({ notifyOnChange: true });
         });
+        setInterval(checkDayRollover, 60000);
       }
     }
 
@@ -4743,13 +4785,16 @@
       if (!box) return;
       const ratio = engine.derived.ratio;
       const slotMeta = TIME_SLOTS.find((s) => s.key === foundMeal.slot) || TIME_SLOTS[0];
-      // 按周内时间顺序推演实时库存余额，避免已耗尽的半存货食材仍误标「家里已有」
+      // 按当前 7 天轮转顺序（今天起算）推演实时库存余额，避免末列下周一抢占今天存货
       const invRem = new Map();
       (engine.state.inventory || []).forEach((x) => {
         if (Number(x.qty || 0) > 0) invRem.set(x.name, Number(x.qty));
       });
       const mealStockBadge = new Map();
-      outer: for (const d of engine.state.days) {
+      const stockDayOrder = getRotatedDayIndices();
+      outer: for (const dIdx of stockDayOrder) {
+        const d = engine.state.days[dIdx];
+        if (!d) continue;
         for (const m of d.meals) {
           for (const ing of (m.ingredients || [])) {
             const need = Math.round(ing.qty * ratio * 10) / 10;

@@ -477,6 +477,23 @@ export function getMCPTools() {
   ];
 }
 
+const SHANGHAI_WEEKDAY_MAP = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
+
+function getTodayDayIdxShanghai() {
+  try {
+    const wd = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Shanghai', weekday: 'short' }).format(new Date());
+    if (Object.prototype.hasOwnProperty.call(SHANGHAI_WEEKDAY_MAP, wd)) return SHANGHAI_WEEKDAY_MAP[wd];
+  } catch (_) {}
+  return (new Date().getDay() + 6) % 7;
+}
+
+function getRotatedDayIndices(startIdx = getTodayDayIdxShanghai()) {
+  const s = ((Number(startIdx) % 7) + 7) % 7;
+  return Array.from({ length: 7 }, (_, i) => (s + i) % 7);
+}
+
+const DAY_META_CN = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+
 export class ServerDietGraphEngine {
   constructor({ snapshotPath, liveStatePath }) {
     this.snapshotPath = snapshotPath;
@@ -490,7 +507,16 @@ export class ServerDietGraphEngine {
     if (!this.defaultState.dietaryProfile) this.defaultState.dietaryProfile = this._clone(DEFAULT_DIETARY_PROFILE);
     this.state = this._loadInitialState();
     if (!this.state.dietaryProfile) this.state.dietaryProfile = this._clone(DEFAULT_DIETARY_PROFILE);
-    this.derived = this.computeDerivedGraph(this.state);
+    this._lastStartDayIdx = getTodayDayIdxShanghai();
+    this.derived = this.computeDerivedGraph(this.state, this._lastStartDayIdx);
+  }
+
+  _ensureDerivedFresh() {
+    const todayIdx = getTodayDayIdxShanghai();
+    if (this._lastStartDayIdx !== todayIdx) {
+      this._lastStartDayIdx = todayIdx;
+      this.derived = this.computeDerivedGraph(this.state, todayIdx);
+    }
   }
 
   getDietaryProfile() {
@@ -502,6 +528,7 @@ export class ServerDietGraphEngine {
   }
 
   getShoppingList() {
+    this._ensureDerivedFresh();
     const der = this.derived;
     const servLabel = { 1: '单人份', 2: '双人份', 3: '三人份', 4: '四人份' }[this.state.servings] || `${this.state.servings}人份`;
     const lines = [`【佳佳家的饭 · ${servLabel}采购清单】`];
@@ -565,6 +592,7 @@ export class ServerDietGraphEngine {
   }
 
   getState() {
+    this._ensureDerivedFresh();
     return { state: this._clone(this.state), derived: this._clone(this.derived) };
   }
 
@@ -592,7 +620,7 @@ export class ServerDietGraphEngine {
     return res;
   }
 
-  computeDerivedGraph(st) {
+  computeDerivedGraph(st, startDayIdx = getTodayDayIdxShanghai()) {
     const ratio = (st.servings || 2) / (st.baseServings || 2);
     const aggMap = new Map();
     const warnings = [];
@@ -607,7 +635,12 @@ export class ServerDietGraphEngine {
       (x.forbiddenKeywords || []).map((kw) => ({ kw, indLabel: x.label })),
     );
 
-    st.days.forEach((day, dIdx) => {
+    const dayOrder = getRotatedDayIndices(startDayIdx);
+    const labelDay = (pos) => st.days[dayOrder[pos]]?.dayCn || DAY_META_CN[dayOrder[pos]];
+
+    dayOrder.forEach((dIdx, dayPos) => {
+      const day = st.days[dIdx];
+      if (!day) return;
       day.meals.forEach((meal) => {
         totalMeals++;
         const v = meal.vessel || '';
@@ -633,15 +666,20 @@ export class ServerDietGraphEngine {
               perishability: meta.perishability,
               tip: meta.tip,
               firstDayIdx: dIdx,
+              firstDayPos: dayPos,
               usedInMeals: [],
             });
           }
           const entry = aggMap.get(ing.name);
           entry.totalQty = Math.round((entry.totalQty + scaledQty) * 10) / 10;
-          if (dIdx < entry.firstDayIdx) entry.firstDayIdx = dIdx;
+          if (dayPos < entry.firstDayPos) {
+            entry.firstDayPos = dayPos;
+            entry.firstDayIdx = dIdx;
+          }
           entry.usedInMeals.push({
             mealId: meal.id,
             dayIdx: dIdx,
+            dayPos,
             dayCn: day.dayCn,
             slot: meal.slot,
             qty: scaledQty,
@@ -656,16 +694,16 @@ export class ServerDietGraphEngine {
 
     const strategy = st.procurementStrategy || 'twice';
     const batchDefs = strategy === 'once'
-      ? [{ key: 'b1', title: '周一 · 一次买齐', badge: '', dayRange: [0, 6] }]
+      ? [{ key: 'b1', title: `${labelDay(0)} · 一次买齐`, badge: '', posRange: [0, 6], dayRange: [0, 6] }]
       : strategy === 'thrice'
         ? [
-            { key: 'b1', title: '周一 · 第一批（耐放食材 + 周一周二鲜菜）', badge: '', dayRange: [0, 1] },
-            { key: 'b2', title: '周三 · 第二批（周三至周五鲜蔬水产）', badge: '', dayRange: [2, 4] },
-            { key: 'b3', title: '周六 · 第三批（周末新鲜食材）', badge: '', dayRange: [5, 6] },
+            { key: 'b1', title: `${labelDay(0)} · 第一批（耐放食材 + ${labelDay(0)}${labelDay(1)}鲜菜）`, badge: '', posRange: [0, 1], dayRange: [0, 1] },
+            { key: 'b2', title: `${labelDay(2)} · 第二批（${labelDay(2)}至${labelDay(4)}鲜蔬水产）`, badge: '', posRange: [2, 4], dayRange: [2, 4] },
+            { key: 'b3', title: `${labelDay(5)} · 第三批（${labelDay(5)}${labelDay(6)}新鲜食材）`, badge: '', posRange: [5, 6], dayRange: [5, 6] },
           ]
         : [
-            { key: 'b1', title: '周一 · 主采购（耐放食材 + 周一至周三生鲜）', badge: '', dayRange: [0, 2] },
-            { key: 'b2', title: '周四 · 周中补鲜（周四至周日鲜蔬水产豆腐）', badge: '', dayRange: [3, 6] },
+            { key: 'b1', title: `${labelDay(0)} · 主采购（耐放食材 + ${labelDay(0)}至${labelDay(2)}生鲜）`, badge: '', posRange: [0, 2], dayRange: [0, 2] },
+            { key: 'b2', title: `${labelDay(3)} · 周中补鲜（${labelDay(3)}至${labelDay(6)}鲜蔬水产豆腐）`, badge: '', posRange: [3, 6], dayRange: [3, 6] },
           ];
 
     const batches = batchDefs.map((b) => ({ ...b, items: [], categories: [] }));
@@ -698,7 +736,7 @@ export class ServerDietGraphEngine {
       if (strategy !== 'once' && entry.perishability === 'high' && invQty === 0) {
         const grouped = new Map();
         entry.usedInMeals.forEach((u) => {
-          let bIdx = batchDefs.findIndex((b) => u.dayIdx >= b.dayRange[0] && u.dayIdx <= b.dayRange[1]);
+          let bIdx = batchDefs.findIndex((b) => u.dayPos >= b.posRange[0] && u.dayPos <= b.posRange[1]);
           if (bIdx < 0) bIdx = 0;
           if (!grouped.has(bIdx)) grouped.set(bIdx, []);
           grouped.get(bIdx).push(u);
@@ -728,9 +766,9 @@ export class ServerDietGraphEngine {
 
       let targetBatchIdx = 0;
       if (strategy === 'twice') {
-        if (entry.firstDayIdx >= 3 && entry.perishability !== 'low') {
+        if (entry.firstDayPos >= 3 && entry.perishability !== 'low') {
           targetBatchIdx = 1;
-        } else if (entry.firstDayIdx >= 3 && (entry.name === '鸡蛋' || entry.name === '白萝卜')) {
+        } else if (entry.firstDayPos >= 3 && (entry.name === '鸡蛋' || entry.name === '白萝卜')) {
           targetBatchIdx = 1;
         } else if (invQty > 0 && ['去皮鸡琵琶腿', '鸡蛋', '白萝卜'].includes(entry.name)) {
           targetBatchIdx = 1;
@@ -738,16 +776,16 @@ export class ServerDietGraphEngine {
       } else if (strategy === 'thrice') {
         if (entry.perishability === 'low' && invQty === 0) {
           targetBatchIdx = 0;
-        } else if (entry.firstDayIdx >= 5) {
+        } else if (entry.firstDayPos >= 5) {
           targetBatchIdx = 2;
-        } else if (entry.firstDayIdx >= 2) {
+        } else if (entry.firstDayPos >= 2) {
           targetBatchIdx = 1;
         }
       }
 
-      const pushedForInv = invQty > 0 && strategy !== 'once' && targetBatchIdx > 0 && entry.usedInMeals.some((u) => u.dayIdx < batchDefs[targetBatchIdx].dayRange[0]);
+      const pushedForInv = invQty > 0 && strategy !== 'once' && targetBatchIdx > 0 && entry.usedInMeals.some((u) => u.dayPos < batchDefs[targetBatchIdx].posRange[0]);
       const displayMeals = pushedForInv
-        ? entry.usedInMeals.filter((u) => u.dayIdx >= batchDefs[targetBatchIdx].dayRange[0])
+        ? entry.usedInMeals.filter((u) => u.dayPos >= batchDefs[targetBatchIdx].posRange[0])
         : entry.usedInMeals;
 
       totalBuyItems++;
