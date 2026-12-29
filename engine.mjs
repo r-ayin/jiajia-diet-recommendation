@@ -764,21 +764,29 @@ export class ServerDietGraphEngine {
         }
       }
 
+      let cumQty = 0;
+      let firstUncoveredPos = entry.firstDayPos;
+      if (invQty > 0) {
+        for (const u of entry.usedInMeals) {
+          cumQty = Math.round((cumQty + Number(u.qty || 0)) * 10) / 10;
+          if (cumQty > invQty) {
+            firstUncoveredPos = u.dayPos;
+            break;
+          }
+        }
+      }
+
       let targetBatchIdx = 0;
       if (strategy === 'twice') {
-        if (entry.firstDayPos >= 3 && entry.perishability !== 'low') {
-          targetBatchIdx = 1;
-        } else if (entry.firstDayPos >= 3 && (entry.name === '鸡蛋' || entry.name === '白萝卜')) {
-          targetBatchIdx = 1;
-        } else if (invQty > 0 && ['去皮鸡琵琶腿', '鸡蛋', '白萝卜'].includes(entry.name)) {
+        if (firstUncoveredPos >= 3 && (entry.perishability !== 'low' || invQty > 0 || entry.name === '鸡蛋' || entry.name === '白萝卜')) {
           targetBatchIdx = 1;
         }
       } else if (strategy === 'thrice') {
         if (entry.perishability === 'low' && invQty === 0) {
           targetBatchIdx = 0;
-        } else if (entry.firstDayPos >= 5) {
+        } else if (firstUncoveredPos >= 5) {
           targetBatchIdx = 2;
-        } else if (entry.firstDayPos >= 2) {
+        } else if (firstUncoveredPos >= 2) {
           targetBatchIdx = 1;
         }
       }
