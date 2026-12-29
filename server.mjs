@@ -74,22 +74,25 @@ function extractApiKey(req) {
   return '';
 }
 
-function verifyApiKey(req) {
-  if (!MCP_API_KEY) return false;
-  const provided = extractApiKey(req);
-  if (!provided) return false;
+function verifySecretString(provided) {
+  if (!MCP_API_KEY || !provided) return false;
   const a = Buffer.from(MCP_API_KEY, 'utf8');
-  const b = Buffer.from(provided, 'utf8');
+  const b = Buffer.from(String(provided), 'utf8');
   if (a.length !== b.length) return false;
   return crypto.timingSafeEqual(a, b);
 }
 
-function requireAuth(req, res) {
+function verifyApiKey(req, pathToken = '') {
+  if (pathToken) return verifySecretString(pathToken);
+  return verifySecretString(extractApiKey(req));
+}
+
+function requireAuth(req, res, pathToken = '') {
   if (!MCP_API_KEY) {
     sendJson(res, 503, { ok: false, error: 'MCP_API_KEY 未配置，写入接口已禁用' });
     return false;
   }
-  if (!verifyApiKey(req)) {
+  if (!verifyApiKey(req, pathToken)) {
     sendJson(res, 401, { ok: false, error: 'Unauthorized: 需要有效的 MCP 密钥才能调用修改或 MCP 接口' }, {
       'WWW-Authenticate': 'Bearer realm="jiajia-diet-mcp"',
     });
@@ -157,8 +160,15 @@ function handleMcpToolCall(name, args = {}) {
   }
 }
 
-async function handleMcpRpc(req, res) {
-  if (!requireAuth(req, res)) return;
+const SUPPORTED_PROTOCOL_VERSIONS = new Set([
+  '2024-11-05',
+  '2025-03-26',
+  '2025-06-18',
+  '2025-11-25',
+]);
+
+async function handleMcpRpc(req, res, pathToken = '') {
+  if (!requireAuth(req, res, pathToken)) return;
   let msg;
   try {
     msg = await readJsonBody(req);
@@ -174,19 +184,24 @@ async function handleMcpRpc(req, res) {
   const id = Object.prototype.hasOwnProperty.call(msg, 'id') ? msg.id : null;
   const method = msg?.method;
   const params = msg?.params || {};
+  const authMode = pathToken ? 'path' : 'header';
 
-  if (method === 'notifications/initialized') {
+  if (typeof method === 'string' && method.startsWith('notifications/')) {
+    console.log(`[MCP] method=${method} auth=${authMode}`);
     res.writeHead(202, BASE_HEADERS);
     res.end();
     return;
   }
 
   if (method === 'initialize') {
+    const reqVer = typeof params?.protocolVersion === 'string' ? params.protocolVersion : '';
+    const protocolVersion = SUPPORTED_PROTOCOL_VERSIONS.has(reqVer) ? reqVer : '2025-03-26';
+    console.log(`[MCP] method=initialize protocolVersion=${protocolVersion} auth=${authMode}`);
     sendJson(res, 200, {
       jsonrpc: '2.0',
       id,
       result: {
-        protocolVersion: '2025-03-26',
+        protocolVersion,
         capabilities: { tools: {} },
         serverInfo: { name: 'jiajia-meals-mcp', title: '佳佳家的饭 MCP', version: '5.8.0' },
         instructions: [
@@ -202,16 +217,30 @@ async function handleMcpRpc(req, res) {
   }
 
   if (method === 'ping') {
+    console.log(`[MCP] method=ping auth=${authMode}`);
     sendJson(res, 200, { jsonrpc: '2.0', id, result: {} });
     return;
   }
 
   if (method === 'tools/list') {
+    console.log(`[MCP] method=tools/list auth=${authMode}`);
     sendJson(res, 200, {
       jsonrpc: '2.0',
       id,
       result: { tools: engine.getMCPTools() },
     });
+    return;
+  }
+
+  if (method === 'resources/list') {
+    console.log(`[MCP] method=resources/list auth=${authMode}`);
+    sendJson(res, 200, { jsonrpc: '2.0', id, result: { resources: [] } });
+    return;
+  }
+
+  if (method === 'prompts/list') {
+    console.log(`[MCP] method=prompts/list auth=${authMode}`);
+    sendJson(res, 200, { jsonrpc: '2.0', id, result: { prompts: [] } });
     return;
   }
 
@@ -227,6 +256,7 @@ async function handleMcpRpc(req, res) {
       return;
     }
     const result = handleMcpToolCall(toolName, toolArgs);
+    console.log(`[MCP] method=tools/call tool=${toolName} ok=${result.ok !== false} auth=${authMode}`);
     if (result.ok !== false && !READ_ONLY_TOOLS.has(toolName)) {
       broadcastStateUpdate(toolName);
     }
@@ -242,6 +272,7 @@ async function handleMcpRpc(req, res) {
     return;
   }
 
+  console.log(`[MCP] method=${String(method)} unknown auth=${authMode}`);
   sendJson(res, 400, {
     jsonrpc: '2.0',
     id,
@@ -334,6 +365,35 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (pathname.startsWith('/api/mcp/k/')) {
+      const rest = pathname.slice('/api/mcp/k/'.length).replace(/\/+$/, '');
+      if (!rest || rest.includes('/')) {
+        sendJson(res, 404, { ok: false, error: 'Not Found' });
+        return;
+      }
+      let pathToken = '';
+      try {
+        pathToken = decodeURIComponent(rest).trim();
+      } catch (_) {
+        sendJson(res, 401, { ok: false, error: 'Unauthorized: 无效的密钥路径' });
+        return;
+      }
+      if (method === 'OPTIONS') {
+        res.writeHead(204, { ...BASE_HEADERS, Allow: 'POST, OPTIONS' });
+        res.end();
+        return;
+      }
+      if (method === 'POST') {
+        await handleMcpRpc(req, res, pathToken);
+        return;
+      }
+      if (!requireAuth(req, res, pathToken)) return;
+      sendJson(res, 405, { ok: false, error: 'Method Not Allowed: /api/mcp 仅支持 POST JSON-RPC 2.0' }, {
+        Allow: 'POST, OPTIONS',
+      });
+      return;
+    }
+
     if (method === 'POST' && pathname === '/api/patch') {
       if (!requireAuth(req, res)) return;
       const body = await readJsonBody(req);
@@ -373,7 +433,8 @@ const server = http.createServer(async (req, res) => {
     sendJson(res, 404, { ok: false, error: 'Not Found' });
   } catch (err) {
     const status = err?.statusCode || 500;
-    console.error(`[HTTP ${status}] ${req.method} ${req.url}:`, err.message);
+    const safeUrl = String(req.url || '').replace(/(\/api\/mcp\/k\/)[^/?#]+/g, '$1<REDACTED>');
+    console.error(`[HTTP ${status}] ${req.method} ${safeUrl}:`, err.message);
     sendJson(res, status, { ok: false, error: err.message || 'Internal Server Error' });
   }
 });

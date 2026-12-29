@@ -77,7 +77,7 @@ flowchart LR
     A -- "Bearer Key (JSON-RPC 2.0)" --> M
     SDK -- "Bearer Key" --> W
     SDK -- "Bearer Key" --> M
-    SSE -- "state_updated 事件" --> SDK
+    SSE -- "state_update 事件" --> SDK
     R --> F
     SSE --> F
     W --> F
@@ -161,7 +161,7 @@ curl http://127.0.0.1:8096/healthz
 | :--- | :--- | :--- | :--- |
 | GET | `/` · `/index.html` | 公开 | 单页看板（`Cache-Control: no-store, no-cache, must-revalidate`） |
 | GET | `/healthz` | 公开 | 健康检查（`version` / `meals` / `stateVersion` / `authConfigured`） |
-| GET | `/api/events` | 公开 | SSE 实时事件流（25 秒心跳，`X-Accel-Buffering: no`，推送 `state_updated`） |
+| GET | `/api/events` | 公开 | SSE 实时事件流（25 秒心跳，`X-Accel-Buffering: no`，推送 `state_update`） |
 | GET | `/api/state` | 公开 | 全量状态与派生采购图谱 |
 | GET | `/api/mcp/tools` | 公开 | 18 工具 MCP Schema（同 `/data/mcp-tools-schema.json`） |
 | POST | `/api/mcp` | 🔑 Bearer | Streamable HTTP JSON-RPC 2.0；`GET`/`DELETE` 返回 `405 Method Not Allowed`（`Allow: POST, OPTIONS`） |
