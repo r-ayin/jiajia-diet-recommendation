@@ -1,0 +1,253 @@
+{
+  "tools": [
+    {
+      "name": "swapIngredient",
+      "description": "全局或指定某天某餐替换食材，自动联动更新菜名、做法步骤、抗炎贴士、六大采购种类与分日采购单",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "原食材名称，如 海鲈鱼"
+          },
+          "to": {
+            "type": "string",
+            "description": "新食材名称，如 银鳕鱼"
+          },
+          "dayKey": {
+            "type": "string",
+            "description": "可选：限定星期 mon..sun"
+          },
+          "slot": {
+            "type": "string",
+            "description": "可选：morning | noon | evening"
+          },
+          "cat": {
+            "type": "string",
+            "enum": [
+              "leafy",
+              "root",
+              "fungi",
+              "protein",
+              "dairy_soy",
+              "condiment"
+            ],
+            "description": "可选：指定新食材采购种类（留空则自动推断）"
+          },
+          "perishability": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "description": "可选：指定新食材生鲜度（留空则自动推断）"
+          },
+          "tip": {
+            "type": "string",
+            "description": "可选：新食材挑菜与锁鲜贴士"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      }
+    },
+    {
+      "name": "updateInventory",
+      "description": "新增或修改冰箱现有存货，自动抵扣采购清单净购分量",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "qty": {
+            "type": "number"
+          },
+          "delta": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    {
+      "name": "replanProcurement",
+      "description": "切换一周采购频次策略并按保鲜度重排批次",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "strategy": {
+            "type": "string",
+            "enum": [
+              "once",
+              "twice",
+              "thrice"
+            ]
+          }
+        },
+        "required": [
+          "strategy"
+        ]
+      }
+    },
+    {
+      "name": "setServings",
+      "description": "调整用餐人数（1-8人），按比例缩放21餐食材用量并重算净采购量",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8
+          }
+        },
+        "required": [
+          "count"
+        ]
+      }
+    },
+    {
+      "name": "upsertDish",
+      "description": "更新指定餐次的菜名、食材、步骤、抗炎贴士与小红书求证来源（所有新增/改菜须先经小红书真实笔记核验并附 xhsRef；原帖烹饪方式与锅具必须与菜品一致，严禁将烤箱/烘烤/空气炸锅做法改为蒸或煎，且 ingredients 份量须与 steps 严格闭合）",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "mealId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "careTip": {
+            "type": "string"
+          },
+          "appendStep": {
+            "type": "string"
+          },
+          "metaBadge": {
+            "type": "string"
+          },
+          "xhsRef": {
+            "type": "object",
+            "description": "必填（新增/换菜时）：小红书真实笔记求证来源，严禁编造；须匹配菜品实际烹饪方式与锅具（烤≠蒸≠煎≠电饭煲，禁止把烘烤/烤箱/空气炸锅原帖改成蒸或煎）",
+            "properties": {
+              "noteTitle": {
+                "type": "string"
+              },
+              "author": {
+                "type": "string"
+              },
+              "likes": {
+                "type": "string"
+              },
+              "keyTip": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "noteTitle",
+              "author",
+              "url"
+            ]
+          }
+        },
+        "required": [
+          "mealId"
+        ]
+      }
+    },
+    {
+      "name": "upsertIndication",
+      "description": "新增或修改近期适应症需求（如持续抗炎、安神助眠等）并联动全局规则巡检",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "guideline": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    {
+      "name": "upsertIngredientMeta",
+      "description": "新增或修正食材的菜场采购种类（六大分区）、生鲜度批次等级与挑菜锁鲜贴士",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "食材名称"
+          },
+          "cat": {
+            "type": "string",
+            "enum": [
+              "leafy",
+              "root",
+              "fungi",
+              "protein",
+              "dairy_soy",
+              "condiment"
+            ]
+          },
+          "perishability": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "tip": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "cat"
+        ]
+      }
+    },
+    {
+      "name": "applyPatch",
+      "description": "原子事务批量执行多个图谱修改指令，返回 CascadeDiffReport",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "operations"
+        ]
+      }
+    }
+  ]
+}

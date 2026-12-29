@@ -1,0 +1,7 @@
+# <type>(<scope>): <简明中文标题，50字以内>
+#
+# type 可选：feat(新菜品/功能) | fix(修复) | style(视觉令牌/动效) | docs(留档/手册) | chore(构建/发版)
+# scope 可选：menu | graph | indication | glass | agent | git
+#
+# 变更说明（如涉及视觉令牌或动效参数修改，请同步更新 docs/VISUAL_ARCHIVE.md）：
+#

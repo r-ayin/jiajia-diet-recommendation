@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+set -e
+echo "🔍 [pre-commit] 正在执行佳佳家饮食推荐质量门禁..."
+if grep -q "<link[^>]*fonts.googleapis.com" index.html; then
+  echo "❌ 门禁拦截：禁止引入阻塞国内网络的外链字体标签！"
+  exit 1
+fi
+if grep -q "window\.alert(" index.html; then
+  echo "❌ 门禁拦截：禁止在代码中使用原生阻塞弹窗！"
+  exit 1
+fi
+if ! grep -q "class DietGraphEngine" index.html; then
+  echo "❌ 门禁拦截：未检测到 DietGraphEngine 核心引擎！"
+  exit 1
+fi
+XHS_REF_COUNT=$(grep -c '"xhsRef":' index.html || true)
+XHS_URL_COUNT=$(grep -c 'xiaohongshu\.com/explore/' index.html || true)
+if [ "$XHS_REF_COUNT" -lt 21 ] || [ "$XHS_URL_COUNT" -lt 21 ]; then
+  echo "❌ 门禁拦截：小红书核验字段不足（xhsRef=$XHS_REF_COUNT, explore链接=$XHS_URL_COUNT，要求均 ≥ 21）！"
+  exit 1
+fi
+python3 - <<'PY'
+import json, re, sys
+from pathlib import Path
+
+snap_path = Path("data/diet-graph-snapshot.json")
+if not snap_path.is_file():
+    print("❌ 门禁拦截：缺少 data/diet-graph-snapshot.json")
+    sys.exit(1)
+
+snap = json.loads(snap_path.read_text(encoding="utf-8"))
+derived = snap.get("derived", {})
+warnings = derived.get("warnings", [])
+total_meals = derived.get("totalMeals")
+safe_count = derived.get("singleBurnerSafeCount")
+
+if len(warnings) > 0:
+    print(f"❌ 门禁拦截：存在禁忌/规则告警 {len(warnings)} 条：{warnings}")
+    sys.exit(1)
+if total_meals != 21 or safe_count != 21:
+    print(f"❌ 门禁拦截：餐次或单炉安全数异常（totalMeals={total_meals}, singleBurnerSafeCount={safe_count}）")
+    sys.exit(1)
+
+NEGATIONS = ("免烤箱", "无烤箱", "不用烤箱", "不进烤箱", "免烤")
+OVEN_KWS = ("烤箱", "烘烤", "空气炸锅", "烤吐司", "烤制")
+
+for day in snap.get("state", {}).get("days", []):
+    for meal in day.get("meals", []):
+        mid = meal.get("id", "?")
+        name = meal.get("name", "")
+        vessel = meal.get("vessel", "")
+        xr = meal.get("xhsRef") or {}
+        url = xr.get("url", "")
+        if "xiaohongshu.com/explore/" not in url:
+            print(f"❌ 门禁拦截：{mid} 缺少有效 xiaohongshu.com/explore/ 链接")
+            sys.exit(1)
+
+        is_steam_or_pan = ("蒸笼" in vessel) or ("蒸锅" in name) or ("蒸锅" in vessel) or ("平底锅" in vessel)
+        if is_steam_or_pan:
+            src_text = f"{xr.get('noteTitle', '')} {xr.get('keyTip', '')}"
+            for neg in NEGATIONS:
+                src_text = src_text.replace(neg, "")
+            for kw in OVEN_KWS:
+                if kw in src_text:
+                    print(f"❌ 门禁拦截：{mid} 为蒸/煎菜品，但 xhsRef 含烘烤关键词「{kw}」：{src_text}")
+                    sys.exit(1)
+
+        ing_names = {i.get("name", "") for i in meal.get("ingredients", [])}
+        if "鸡蛋" not in ing_names:
+            check_text = " ".join([
+                meal.get("subtitle", ""),
+                meal.get("careTip", ""),
+                " ".join(meal.get("steps", [])),
+                " ".join(i.get("prep", "") for i in meal.get("ingredients", [])),
+            ])
+            if "蛋清" in check_text:
+                print(f"❌ 门禁拦截：{mid} 食材表无鸡蛋，却出现幽灵配料「蛋清」")
+                sys.exit(1)
+PY
+echo "✅ [pre-commit] 门禁校验全部通过！"
