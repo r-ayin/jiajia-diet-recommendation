@@ -76,17 +76,25 @@
     },
     {
       "name": "updateDietaryProfile",
-      "description": "更新用户的饮食条件、健康标准、晚餐标准、厨具清单、口味偏好、联网校对策略或首页顶部简介（会实时同步至网页）",
+      "description": "完整编辑用户的全部个人信息与档案：标题/副标题、城市定位（只需 city 即可自动解析坐标）、健康目标、晚餐标准、锅具清单、做法偏好、口味偏好、长期记忆/特别要求、忌口/过敏原、常备调味、单炉模式及核验规则。列表字段支持全量覆盖，也支持 add*/remove* 增量增删以免误删已有内容。",
       "inputSchema": {
         "type": "object",
         "properties": {
+          "appName": {
+            "type": "string",
+            "description": "可选：页面主标题（如「佳佳家的饭」）"
+          },
+          "appSubtitle": {
+            "type": "string",
+            "description": "可选：页面顶部副标题"
+          },
           "briefIntro": {
             "type": "string",
             "description": "可选：更新首页顶部「本周饮食方向」简介文案（须成品化、简洁）"
           },
           "location": {
             "type": "object",
-            "description": "可选：更新天气与时令所在城市（如 { city: \"杭州\", lat: 30.2741, lon: 120.1551 }）",
+            "description": "可选：更新天气与时令所在城市（传 { city: \"上海\" } 即可自动解析经纬度，也可显式传 lat/lon）",
             "properties": {
               "city": {
                 "type": "string"
@@ -99,6 +107,10 @@
               }
             }
           },
+          "singleBurnerMode": {
+            "type": "boolean",
+            "description": "可选：是否启用单眼电陶炉防抢锅巡检（默认 true；多炉头可设为 false）"
+          },
           "healthGoal": {
             "type": "string"
           },
@@ -109,7 +121,22 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "全量替换锅具清单"
+          },
+          "addCookware": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "增量新增锅具（如 [\"空气炸锅\"]）"
+          },
+          "removeCookware": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "增量移除锅具（按关键词匹配）"
           },
           "cookingPreferences": {
             "type": "array",
@@ -117,7 +144,90 @@
               "type": "string"
             }
           },
+          "addCookingPreferences": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "removeCookingPreferences": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "flavorProfile": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "addFlavorProfile": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "removeFlavorProfile": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "memories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "全量替换长期记忆与特别要求（如饮食习惯、家人情况、控油要求）"
+          },
+          "addMemories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "增量新增一条或多条长期记忆"
+          },
+          "removeMemories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "增量删除记忆"
+          },
+          "avoidIngredients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "全量替换忌口/过敏原关键词（会自动巡检全部21餐并产生告警）"
+          },
+          "addAvoidIngredients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "removeAvoidIngredients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pantrySeasonings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "全量替换家庭常备调味自查清单"
+          },
+          "addPantrySeasonings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "removePantrySeasonings": {
             "type": "array",
             "items": {
               "type": "string"

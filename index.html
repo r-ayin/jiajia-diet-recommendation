@@ -644,12 +644,12 @@
         <span class="w-3 h-3 rounded-full bg-gradient-to-br from-[#4D9B86] to-[#2F6F5E] shadow-sm ring-4 ring-[var(--accent-soft)]"></span>
         <div>
           <div class="flex items-center gap-2">
-            <h1 class="font-serif-cn text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+            <h1 id="app-title" class="font-serif-cn text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)]">
               佳佳家的饭
             </h1>
             <span id="sync-dot" title="菜单已同步" class="w-2 h-2 rounded-full bg-emerald-500/90 shadow-sm"></span>
           </div>
-          <p class="text-[11px] sm:text-xs text-[var(--text-secondary)] tracking-wide">
+          <p id="app-subtitle" class="text-[11px] sm:text-xs text-[var(--text-secondary)] tracking-wide">
             抗炎助眠 · 少糖低碳家常周菜单
           </p>
         </div>
@@ -714,7 +714,7 @@
         <!-- 可折叠饮食档案与厨具偏好 -->
         <details id="dietary-profile-box" ontoggle="const h=this.querySelector('.dp-toggle-hint'); if(h) h.textContent=this.open?'收起偏好 ▴':'厨具与偏好 ▾';" class="mt-2.5 pt-2.5 border-t border-[var(--border-subtle)]">
           <summary class="cursor-pointer flex items-center justify-between gap-2 text-[11.5px] text-[var(--text-secondary)] list-none">
-            <span>厨具、口味偏好与晚餐标准</span>
+            <span>厨具、偏好、长期记忆与常备调味</span>
             <span class="font-semibold text-[var(--accent)] dp-toggle-hint">厨具与偏好 ▾</span>
           </summary>
           <div id="dietary-profile-body" class="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11.5px] text-[var(--text-secondary)] leading-relaxed"></div>
@@ -886,6 +886,28 @@
     ];
 
     const SHANGHAI_WEEKDAY_MAP = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
+
+    const DEFAULT_PANTRY_SEASONINGS = [
+      '食用油', '葱', '姜', '蒜', '生抽', '蚝油', '料酒',
+      '玉米淀粉', '白胡椒粉', '香油', '食用盐', '肉桂粉', '香草精'
+    ];
+
+    function mergeListUpdate(currentList, fullList, toAdd, toRemove) {
+      let list = Array.isArray(fullList)
+        ? fullList.map((x) => String(x || '').trim()).filter(Boolean)
+        : (Array.isArray(currentList) ? [...currentList] : []);
+      if (toAdd !== undefined) {
+        const adds = (Array.isArray(toAdd) ? toAdd : [toAdd]).map((x) => String(x || '').trim()).filter(Boolean);
+        for (const item of adds) {
+          if (!list.includes(item)) list.push(item);
+        }
+      }
+      if (toRemove !== undefined) {
+        const rems = (Array.isArray(toRemove) ? toRemove : [toRemove]).map((x) => String(x || '').trim()).filter(Boolean);
+        list = list.filter((item) => !rems.some((r) => item === r || item.includes(r)));
+      }
+      return list;
+    }
 
     function getTodayDayIdxShanghai() {
       try {
@@ -2693,9 +2715,14 @@
         const safeIndications = Array.isArray(st.indications) ? st.indications : [];
         const safeCheckedProc = st.checkedProcurement || {};
         const activeInds = safeIndications.filter((x) => x && x.active);
+        const dp = st.dietaryProfile || {};
+        const isSingleBurner = dp.singleBurnerMode !== false;
         const forbiddenList = activeInds.flatMap((x) =>
           (x.forbiddenKeywords || []).map((kw) => ({ kw, indLabel: x.label }))
         );
+        (Array.isArray(dp.avoidIngredients) ? dp.avoidIngredients : []).forEach((kw) => {
+          if (kw) forbiddenList.push({ kw, indLabel: '忌口/过敏原' });
+        });
 
         const dayOrder = getRotatedDayIndices(startDayIdx);
         const labelDay = (pos) => st.days[dayOrder[pos]]?.dayCn || DAY_META[dayOrder[pos]].cn;
@@ -2707,7 +2734,7 @@
             totalMeals++;
             const v = meal.vessel || '';
             // 单炉安全巡检：平底锅（或特氟龙）与雪平锅不可同时上炉
-            const hasConflict = (v.includes('特氟龙') || v.includes('平底')) && v.includes('雪平锅') && v.includes('同时');
+            const hasConflict = isSingleBurner && (v.includes('特氟龙') || v.includes('平底')) && v.includes('雪平锅') && v.includes('同时');
             if (!hasConflict) singleBurnerSafeCount++;
 
             const fullText = [meal.name, meal.subtitle, ...(meal.steps || [])].join(' ');
@@ -3006,11 +3033,30 @@
           case 'updateDietaryProfile': {
             if (!this.state.dietaryProfile) this.state.dietaryProfile = {};
             const dp = this.state.dietaryProfile;
+            if (typeof args.appName === 'string' && args.appName.trim()) dp.appName = args.appName.trim();
+            if (typeof args.appSubtitle === 'string' && args.appSubtitle.trim()) dp.appSubtitle = args.appSubtitle.trim();
             if (typeof args.healthGoal === 'string' && args.healthGoal.trim()) dp.healthGoal = args.healthGoal.trim();
             if (typeof args.dinnerStandard === 'string' && args.dinnerStandard.trim()) dp.dinnerStandard = args.dinnerStandard.trim();
-            if (Array.isArray(args.cookware)) dp.cookware = args.cookware;
-            if (Array.isArray(args.cookingPreferences)) dp.cookingPreferences = args.cookingPreferences;
-            if (Array.isArray(args.flavorProfile)) dp.flavorProfile = args.flavorProfile;
+            if (typeof args.singleBurnerMode === 'boolean') dp.singleBurnerMode = args.singleBurnerMode;
+
+            if (args.cookware !== undefined || args.addCookware !== undefined || args.removeCookware !== undefined) {
+              dp.cookware = mergeListUpdate(dp.cookware, args.cookware, args.addCookware, args.removeCookware);
+            }
+            if (args.cookingPreferences !== undefined || args.addCookingPreferences !== undefined || args.removeCookingPreferences !== undefined) {
+              dp.cookingPreferences = mergeListUpdate(dp.cookingPreferences, args.cookingPreferences, args.addCookingPreferences, args.removeCookingPreferences);
+            }
+            if (args.flavorProfile !== undefined || args.addFlavorProfile !== undefined || args.removeFlavorProfile !== undefined) {
+              dp.flavorProfile = mergeListUpdate(dp.flavorProfile, args.flavorProfile, args.addFlavorProfile, args.removeFlavorProfile);
+            }
+            if (args.memories !== undefined || args.addMemories !== undefined || args.removeMemories !== undefined) {
+              dp.memories = mergeListUpdate(dp.memories, args.memories, args.addMemories, args.removeMemories);
+            }
+            if (args.avoidIngredients !== undefined || args.addAvoidIngredients !== undefined || args.removeAvoidIngredients !== undefined) {
+              dp.avoidIngredients = mergeListUpdate(dp.avoidIngredients, args.avoidIngredients, args.addAvoidIngredients, args.removeAvoidIngredients);
+            }
+            if (args.pantrySeasonings !== undefined || args.addPantrySeasonings !== undefined || args.removePantrySeasonings !== undefined) {
+              dp.pantrySeasonings = mergeListUpdate(dp.pantrySeasonings || DEFAULT_PANTRY_SEASONINGS, args.pantrySeasonings, args.addPantrySeasonings, args.removePantrySeasonings);
+            }
             if (args.verificationPolicy && typeof args.verificationPolicy === 'object') {
               dp.verificationPolicy = { ...(dp.verificationPolicy || {}), ...args.verificationPolicy };
             }
@@ -3023,9 +3069,11 @@
               const lon = Number(args.location.lon);
               if (city && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
                 dp.location = { city, lat: Math.round(lat * 10000) / 10000, lon: Math.round(lon * 10000) / 10000 };
+              } else if (city) {
+                dp.location = { ...(dp.location || {}), city };
               }
             }
-            return '已更新饮食档案与首页方向说明';
+            return '已更新饮食档案、偏好与记忆要求';
           }
           case 'updateChecklist': {
             const target = args.target;
@@ -3142,10 +3190,11 @@
               const eggCheck = `${args.subtitle ?? targetMeal.subtitle ?? ''} ${args.careTip ?? targetMeal.careTip ?? ''} ${nextSteps.join(' ')} ${nextIngs.map((i) => (i && i.prep) || '').join(' ')}`;
               if (eggCheck.includes('蛋清')) throw new Error('配料校验失败：食材表无「鸡蛋」，不能出现「蛋清」');
             }
+            const ownedCookwareText = ((this.state.dietaryProfile && this.state.dietaryProfile.cookware) || []).join(' ');
             let sv = `${nextVessel} ${nextSteps.join(' ')}`;
             ['免烤箱', '无烤箱', '不用烤箱', '不进烤箱', '免烤'].forEach((n) => { sv = sv.replaceAll(n, ''); });
             for (const kw of ['烤箱', '空气炸锅']) {
-              if (sv.includes(kw)) throw new Error(`锅具校验失败：家中无「${kw}」，请选用家中已有厨具并匹配对应食谱`);
+              if (sv.includes(kw) && !ownedCookwareText.includes(kw)) throw new Error(`锅具校验失败：当前锅具清单未配置「${kw}」，请先通过 updateDietaryProfile 的 addCookware 添加，或选用现有厨具`);
             }
             if (args.name) targetMeal.name = args.name;
             if (args.calShort) targetMeal.calShort = args.calShort;
@@ -3664,7 +3713,10 @@
             });
           });
         });
-        lines.push('\n■ 家里常备调味自查：食用油、葱、姜、蒜、生抽、蚝油、料酒、玉米淀粉、白胡椒粉、香油、食用盐、肉桂粉、香草精');
+        const pantryList = Array.isArray(engine.state.dietaryProfile?.pantrySeasonings) && engine.state.dietaryProfile.pantrySeasonings.length > 0
+          ? engine.state.dietaryProfile.pantrySeasonings
+          : DEFAULT_PANTRY_SEASONINGS;
+        lines.push(`\n■ 家里常备调味自查：${pantryList.join('、')}`);
         return {
           servings: engine.state.servings,
           strategy: engine.state.procurementStrategy,
@@ -3753,22 +3805,40 @@
           },
           {
             "name": "updateDietaryProfile",
-            "description": "更新用户的饮食条件、健康标准、晚餐标准、厨具清单、口味偏好、联网校对策略或首页顶部简介（会实时同步至网页）",
+            "description": "完整编辑用户的全部个人信息与档案：标题/副标题、城市定位（只需 city 即可自动解析坐标）、健康目标、晚餐标准、锅具清单、做法偏好、口味偏好、长期记忆/特别要求、忌口/过敏原、常备调味、单炉模式及核验规则。列表字段支持全量覆盖，也支持 add*/remove* 增量增删以免误删已有内容。",
             "inputSchema": {
               "type": "object",
               "properties": {
+                "appName": {
+                  "type": "string",
+                  "description": "可选：页面主标题（如「佳佳家的饭」）"
+                },
+                "appSubtitle": {
+                  "type": "string",
+                  "description": "可选：页面顶部副标题"
+                },
                 "briefIntro": {
                   "type": "string",
                   "description": "可选：更新首页顶部「本周饮食方向」简介文案（须成品化、简洁）"
                 },
                 "location": {
                   "type": "object",
-                  "description": "可选：更新天气与时令所在城市（如 { city: \"杭州\", lat: 30.2741, lon: 120.1551 }）",
+                  "description": "可选：更新天气与时令所在城市（传 { city: \"上海\" } 即可自动解析经纬度，也可显式传 lat/lon）",
                   "properties": {
-                    "city": { "type": "string" },
-                    "lat": { "type": "number" },
-                    "lon": { "type": "number" }
+                    "city": {
+                      "type": "string"
+                    },
+                    "lat": {
+                      "type": "number"
+                    },
+                    "lon": {
+                      "type": "number"
+                    }
                   }
+                },
+                "singleBurnerMode": {
+                  "type": "boolean",
+                  "description": "可选：是否启用单眼电陶炉防抢锅巡检（默认 true；多炉头可设为 false）"
                 },
                 "healthGoal": {
                   "type": "string"
@@ -3780,7 +3850,22 @@
                   "type": "array",
                   "items": {
                     "type": "string"
-                  }
+                  },
+                  "description": "全量替换锅具清单"
+                },
+                "addCookware": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "增量新增锅具（如 [\"空气炸锅\"]）"
+                },
+                "removeCookware": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "增量移除锅具（按关键词匹配）"
                 },
                 "cookingPreferences": {
                   "type": "array",
@@ -3788,7 +3873,90 @@
                     "type": "string"
                   }
                 },
+                "addCookingPreferences": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "removeCookingPreferences": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
                 "flavorProfile": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "addFlavorProfile": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "removeFlavorProfile": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "memories": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "全量替换长期记忆与特别要求（如饮食习惯、家人情况、控油要求）"
+                },
+                "addMemories": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "增量新增一条或多条长期记忆"
+                },
+                "removeMemories": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "增量删除记忆"
+                },
+                "avoidIngredients": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "全量替换忌口/过敏原关键词（会自动巡检全部21餐并产生告警）"
+                },
+                "addAvoidIngredients": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "removeAvoidIngredients": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "pantrySeasonings": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "全量替换家庭常备调味自查清单"
+                },
+                "addPantrySeasonings": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "removePantrySeasonings": {
                   "type": "array",
                   "items": {
                     "type": "string"
@@ -4568,6 +4736,22 @@
       briefEl.textContent = engine.state.briefIntro;
       if (dpBody && engine.state.dietaryProfile) {
         const dp = engine.state.dietaryProfile;
+        if (typeof dp.appName === 'string' && dp.appName.trim()) {
+          const tEl = document.getElementById('app-title');
+          if (tEl) tEl.textContent = dp.appName.trim();
+          document.title = dp.appName.trim();
+        }
+        if (typeof dp.appSubtitle === 'string' && dp.appSubtitle.trim()) {
+          const sEl = document.getElementById('app-subtitle');
+          if (sEl) sEl.textContent = dp.appSubtitle.trim();
+        }
+        const memories = Array.isArray(dp.memories) ? dp.memories.filter(Boolean) : [];
+        const avoids = Array.isArray(dp.avoidIngredients) ? dp.avoidIngredients.filter(Boolean) : [];
+        const pantry = Array.isArray(dp.pantrySeasonings) && dp.pantrySeasonings.length > 0
+          ? dp.pantrySeasonings
+          : DEFAULT_PANTRY_SEASONINGS;
+        const cityLabel = dp.location?.city ? ` · ${escHtml(dp.location.city)}` : '';
+        const burnerChip = dp.singleBurnerMode === false ? '多炉头并行' : '单眼炉防抢锅';
         dpBody.innerHTML = `
           <div class="p-2.5 rounded-xl bg-[var(--bg-pill)]/70">
             <div class="font-semibold text-[var(--text-primary)] mb-0.5">饮食目标</div>
@@ -4578,12 +4762,29 @@
             <div>${escHtml(dp.dinnerStandard || '')}</div>
           </div>
           <div class="p-2.5 rounded-xl bg-[var(--bg-pill)]/70">
-            <div class="font-semibold text-[var(--text-primary)] mb-0.5">家中厨具</div>
+            <div class="flex flex-wrap items-center gap-1.5 font-semibold text-[var(--text-primary)] mb-0.5">
+              <span>家中厨具</span>
+              <span class="px-1.5 py-[1px] rounded-full text-[9.5px] font-medium bg-[var(--accent-soft)] text-[var(--accent)]">${burnerChip}${cityLabel}</span>
+            </div>
             <div>${(dp.cookware || []).map((c) => escHtml(c)).join(' · ')}</div>
           </div>
           <div class="p-2.5 rounded-xl bg-[var(--bg-pill)]/70">
             <div class="font-semibold text-[var(--text-primary)] mb-0.5">做法与口味偏好</div>
             <div>${[...(dp.cookingPreferences || []), ...(dp.flavorProfile || [])].map((c) => escHtml(c)).join('；')}</div>
+          </div>
+          ${memories.length > 0 ? `
+          <div class="p-2.5 rounded-xl bg-[var(--bg-pill)]/70 sm:col-span-2">
+            <div class="font-semibold text-[var(--text-primary)] mb-1">长期记忆与特别要求</div>
+            <div class="flex flex-wrap gap-1.5">${memories.map((m) => `<span class="px-2 py-0.5 rounded-full text-[11px] bg-[var(--bg-glass-strong)] border border-[var(--border-subtle)] text-[var(--text-primary)]">${escHtml(m)}</span>`).join('')}</div>
+          </div>` : ''}
+          ${avoids.length > 0 ? `
+          <div class="p-2.5 rounded-xl bg-[var(--bg-pill)]/70 sm:col-span-2">
+            <div class="font-semibold text-[var(--text-primary)] mb-1">忌口与过敏原</div>
+            <div class="flex flex-wrap gap-1.5">${avoids.map((a) => `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold wx-alert-high">${escHtml(a)}</span>`).join('')}</div>
+          </div>` : ''}
+          <div class="p-2.5 rounded-xl bg-[var(--bg-pill)]/70 sm:col-span-2">
+            <div class="font-semibold text-[var(--text-primary)] mb-0.5">家庭常备调味</div>
+            <div>${pantry.map((p) => escHtml(p)).join('、')}</div>
           </div>
         `;
       }
@@ -4916,7 +5117,10 @@
           });
         });
       });
-      lines.push(`\n■ 家里常备调味自查：葱、姜、蒜、生抽、蚝油、料酒、玉米淀粉、白胡椒粉、香油、食用盐、肉桂粉、香草精`);
+      const pantryList = Array.isArray(engine.state.dietaryProfile?.pantrySeasonings) && engine.state.dietaryProfile.pantrySeasonings.length > 0
+        ? engine.state.dietaryProfile.pantrySeasonings
+        : DEFAULT_PANTRY_SEASONINGS;
+      lines.push(`\n■ 家里常备调味自查：${pantryList.join('、')}`);
       copyTextSafe(lines.join('\n'));
       if (ev) emitCeladonSparks(ev.clientX, ev.clientY);
       showToast('📋 已复制分类买菜清单，可直接发微信或备忘录');
@@ -5055,7 +5259,7 @@
         </details>
         ${batchesHtml}
         <div class="p-3.5 sm:p-4 rounded-2xl bg-[var(--bg-pill)]/70 border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] leading-relaxed">
-          <strong class="text-[var(--text-primary)]">🧂 家庭常备调味自查：</strong>出发前顺手看一下厨房是否还有：食用油、葱、姜、蒜、生抽、蚝油、料酒、玉米淀粉、白胡椒粉、香油、食用盐，以及早餐会用到的<strong class="text-[var(--text-primary)]">肉桂粉、香草精</strong>。
+          <strong class="text-[var(--text-primary)]">🧂 家庭常备调味自查：</strong>出发前顺手看一下厨房是否还有：${((Array.isArray(engine.state.dietaryProfile?.pantrySeasonings) && engine.state.dietaryProfile.pantrySeasonings.length > 0) ? engine.state.dietaryProfile.pantrySeasonings : DEFAULT_PANTRY_SEASONINGS).map((p) => escHtml(p)).join('、')}。
         </div>
       `;
     }

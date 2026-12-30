@@ -167,18 +167,76 @@ function wmoToInfo(code) {
   return { text: '多云', icon: '⛅' };
 }
 
+const CITY_COORDS = {
+  '杭州': [30.2741, 120.1551], '上海': [31.2304, 121.4737], '北京': [39.9042, 116.4074],
+  '广州': [23.1291, 113.2644], '深圳': [22.5431, 114.0579], '成都': [30.5728, 104.0668],
+  '重庆': [29.4316, 106.9123], '南京': [32.0603, 118.7969], '苏州': [31.2989, 120.5853],
+  '宁波': [29.8683, 121.5440], '温州': [27.9943, 120.6994], '无锡': [31.4912, 120.3119],
+  '武汉': [30.5928, 114.3055], '西安': [34.3416, 108.9398], '长沙': [28.2282, 112.9388],
+  '天津': [39.3434, 117.3616], '青岛': [36.0671, 120.3826], '厦门': [24.4798, 118.0894],
+  '福州': [26.0745, 119.2965], '郑州': [34.7466, 113.6253], '昆明': [24.8801, 102.8329],
+  '合肥': [31.8206, 117.2272], '南充': [30.8378, 106.1107], '哈尔滨': [45.8038, 126.5349],
+  '沈阳': [41.8057, 123.4315], '大连': [38.9140, 121.6147], '济南': [36.6512, 117.1201],
+  '贵阳': [26.6470, 106.6302], '南宁': [22.8170, 108.3665], '太原': [37.8706, 112.5489],
+  '南昌': [28.6820, 115.8579], '长春': [43.8171, 125.3235], '石家庄': [38.0428, 114.5149],
+  '兰州': [36.0611, 103.8343], '海口': [20.0440, 110.1983], '三亚': [18.2528, 109.5119],
+  '呼和浩特': [40.8426, 111.7492], '乌鲁木齐': [43.8256, 87.6168], '拉萨': [29.6500, 91.1000],
+  '西宁': [36.6171, 101.7782], '银川': [38.4872, 106.2309], '台北': [25.0330, 121.5654],
+  '香港': [22.3193, 114.1694], '澳门': [22.1987, 113.5439],
+};
+const geocodeCache = new Map();
+
 function normalizeLocation(loc) {
   if (!loc || typeof loc !== 'object') return DEFAULT_LOCATION;
+  const rawCity = String(loc.city || '').trim();
+  const city = rawCity.replace(/市$/, '') || rawCity;
   const lat = Number(loc.lat);
   const lon = Number(loc.lon);
-  const city = String(loc.city || '').trim();
-  if (!city || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
-    return DEFAULT_LOCATION;
+  if (city && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+    return { city: rawCity, lat: Math.round(lat * 10000) / 10000, lon: Math.round(lon * 10000) / 10000 };
   }
-  return { city, lat: Math.round(lat * 10000) / 10000, lon: Math.round(lon * 10000) / 10000 };
+  if (city && CITY_COORDS[city]) {
+    return { city, lat: CITY_COORDS[city][0], lon: CITY_COORDS[city][1] };
+  }
+  if (city && geocodeCache.has(city)) return geocodeCache.get(city);
+  return DEFAULT_LOCATION;
 }
 
-function buildAlertsAndGuidance({ current, daily, solarTerm, menuIngredientNames = [] }) {
+export async function resolveCityLocation(loc) {
+  if (!loc || typeof loc !== 'object') return DEFAULT_LOCATION;
+  const rawCity = String(loc.city || '').trim();
+  const cityKey = rawCity.replace(/市$/, '') || rawCity;
+  const lat = Number(loc.lat);
+  const lon = Number(loc.lon);
+  if (rawCity && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+    return { city: rawCity, lat: Math.round(lat * 10000) / 10000, lon: Math.round(lon * 10000) / 10000 };
+  }
+  if (!cityKey) return DEFAULT_LOCATION;
+  if (CITY_COORDS[cityKey]) {
+    return { city: cityKey, lat: CITY_COORDS[cityKey][0], lon: CITY_COORDS[cityKey][1] };
+  }
+  if (geocodeCache.has(cityKey)) return geocodeCache.get(cityKey);
+  try {
+    const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityKey)}&count=1&language=zh&format=json`;
+    const resp = await fetch(url, { signal: AbortSignal.timeout(4500) });
+    if (resp.ok) {
+      const data = await resp.json();
+      const first = Array.isArray(data?.results) ? data.results[0] : null;
+      if (first && Number.isFinite(first.latitude) && Number.isFinite(first.longitude)) {
+        const resolved = {
+          city: String(first.name || cityKey),
+          lat: Math.round(Number(first.latitude) * 10000) / 10000,
+          lon: Math.round(Number(first.longitude) * 10000) / 10000,
+        };
+        geocodeCache.set(cityKey, resolved);
+        return resolved;
+      }
+    }
+  } catch (_) {}
+  return normalizeLocation(loc);
+}
+
+function buildAlertsAndGuidance({ current, daily, solarTerm, menuIngredientNames = [], city = '杭州' }) {
   const alerts = [];
   const today = daily[0] || null;
   let maxDropDay = null;
@@ -356,7 +414,7 @@ function buildAlertsAndGuidance({ current, daily, solarTerm, menuIngredientNames
       foodFocus: foodFocus.slice(0, 4),
       avoidNote: solarTerm.pool.offSeasonNote,
       seasonalPick: {
-        label: solarTerm.pool.label,
+        label: solarTerm.season === '冬' ? `${city}冬令时材` : solarTerm.pool.label,
         inMenu: inMenu.slice(0, 14),
         suggested: suggested.slice(0, 10),
       },
@@ -452,6 +510,7 @@ export async function getWeatherAndSeason({ location = null, menuIngredients = [
     daily,
     solarTerm,
     menuIngredientNames: menuIngredients,
+    city: loc.city,
   });
 
   return {

@@ -90,9 +90,16 @@ export function inferIngredientMeta(name, customCatalog = null) {
   return { cat: 'root', perishability: 'medium', tip: '挑新鲜当季食材，按需分装冷藏' };
 }
 
+export const DEFAULT_PANTRY_SEASONINGS = [
+  '食用油', '葱', '姜', '蒜', '生抽', '蚝油', '料酒',
+  '玉米淀粉', '白胡椒粉', '香油', '食用盐', '肉桂粉', '香草精',
+];
+
 export const DEFAULT_DIETARY_PROFILE = {
   appName: '佳佳家的饭',
+  appSubtitle: '抗炎助眠 · 少糖低碳家常周菜单',
   location: { city: '杭州', lat: 30.2741, lon: 120.1551 },
+  singleBurnerMode: true,
   healthGoal: '坚持长期抗炎饮食：少糖低碳、低 GI、少油免油炸与重红油重辣，优选富含 Omega-3 的鱼虾、深色绿叶菜、菌菇、鲜百合、去皮白肉、豆制品与应季低 GI 蔬果。',
   dinnerStandard: '晚餐零精制米面、清淡助眠低负荷（约 240–285 kcal/人），优选鱼虾、去皮鸡腿肉、嫩豆腐搭配当季嫩绿叶菜与鲜百合。',
   cookware: [
@@ -113,6 +120,9 @@ export const DEFAULT_DIETARY_PROFILE = {
     '偏爱杭州冬令时材（冬笋、乌塌菜、儿菜、杭白菜、鲜百合）',
     '早餐偏爱快手全麦法式吐司、蒸蛋与无糖豆浆/温奶羹，高蛋白稳撑至午间',
   ],
+  memories: [],
+  avoidIngredients: [],
+  pantrySeasonings: [...DEFAULT_PANTRY_SEASONINGS],
   verificationPolicy: {
     required: true,
     allowedSources: ['xiaohongshu', 'youtube'],
@@ -139,7 +149,24 @@ function detectPlatform(url, explicitPlatform) {
   return /youtu\.?be/i.test(String(url || '')) ? 'youtube' : 'xiaohongshu';
 }
 
-function validateDishUpdate(targetMeal, args) {
+function mergeListUpdate(currentList, fullList, toAdd, toRemove) {
+  let list = Array.isArray(fullList)
+    ? fullList.map((x) => String(x || '').trim()).filter(Boolean)
+    : (Array.isArray(currentList) ? [...currentList] : []);
+  if (toAdd !== undefined) {
+    const adds = (Array.isArray(toAdd) ? toAdd : [toAdd]).map((x) => String(x || '').trim()).filter(Boolean);
+    for (const item of adds) {
+      if (!list.includes(item)) list.push(item);
+    }
+  }
+  if (toRemove !== undefined) {
+    const rems = (Array.isArray(toRemove) ? toRemove : [toRemove]).map((x) => String(x || '').trim()).filter(Boolean);
+    list = list.filter((item) => !rems.some((r) => item === r || item.includes(r)));
+  }
+  return list;
+}
+
+function validateDishUpdate(targetMeal, args, dietaryProfile = null) {
   const incomingRef = (args.xhsRef && typeof args.xhsRef === 'object')
     ? args.xhsRef
     : ((args.sourceRef && typeof args.sourceRef === 'object') ? args.sourceRef : null);
@@ -173,6 +200,7 @@ function validateDishUpdate(targetMeal, args) {
     ? args.steps
     : [...(targetMeal.steps || []), ...(args.appendStep ? [args.appendStep] : [])];
 
+  const ownedCookwareText = (dietaryProfile?.cookware || []).join(' ');
   const isHomeCookware = ['蒸笼', '蒸锅', '平底', '雪平锅', '电饭锅', '破壁'].some((k) => nextVessel.includes(k) || nextName.includes(k));
   if (isHomeCookware && effectiveRef) {
     let refText = `${effectiveRef.noteTitle || ''} ${effectiveRef.keyTip || ''}`;
@@ -186,8 +214,8 @@ function validateDishUpdate(targetMeal, args) {
   let stepVesselText = `${nextVessel} ${nextSteps.join(' ')}`;
   for (const neg of OVEN_NEGATIONS) stepVesselText = stepVesselText.replaceAll(neg, '');
   for (const kw of ['烤箱', '空气炸锅']) {
-    if (stepVesselText.includes(kw)) {
-      throw new Error(`锅具校验失败：家中无「${kw}」，请改用平底不粘锅、雪平锅+蒸笼、电饭锅或破壁豆浆机并匹配对应食谱`);
+    if (stepVesselText.includes(kw) && !ownedCookwareText.includes(kw)) {
+      throw new Error(`锅具校验失败：当前锅具清单未配置「${kw}」。如需使用请先通过 updateDietaryProfile 的 addCookware 添加，或改用现有厨具并匹配对应食谱`);
     }
   }
 
@@ -259,25 +287,43 @@ export function getMCPTools() {
     },
     {
       name: 'updateDietaryProfile',
-      description: '更新用户的饮食条件、健康标准、晚餐标准、厨具清单、口味偏好、联网校对策略或首页顶部简介（会实时同步至网页）',
+      description: '完整编辑用户的全部个人信息与档案：标题/副标题、城市定位（只需 city 即可自动解析坐标）、健康目标、晚餐标准、锅具清单、做法偏好、口味偏好、长期记忆/特别要求、忌口/过敏原、常备调味、单炉模式及核验规则。列表字段支持全量覆盖，也支持 add*/remove* 增量增删以免误删已有内容。',
       inputSchema: {
         type: 'object',
         properties: {
+          appName: { type: 'string', description: '可选：页面主标题（如「佳佳家的饭」）' },
+          appSubtitle: { type: 'string', description: '可选：页面顶部副标题' },
           briefIntro: { type: 'string', description: '可选：更新首页顶部「本周饮食方向」简介文案（须成品化、简洁）' },
           location: {
             type: 'object',
-            description: '可选：更新天气与时令所在城市（如 { city: "杭州", lat: 30.2741, lon: 120.1551 }）',
+            description: '可选：更新天气与时令所在城市（传 { city: "上海" } 即可自动解析经纬度，也可显式传 lat/lon）',
             properties: {
               city: { type: 'string' },
               lat: { type: 'number' },
               lon: { type: 'number' },
             },
           },
+          singleBurnerMode: { type: 'boolean', description: '可选：是否启用单眼电陶炉防抢锅巡检（默认 true；多炉头可设为 false）' },
           healthGoal: { type: 'string' },
           dinnerStandard: { type: 'string' },
-          cookware: { type: 'array', items: { type: 'string' } },
+          cookware: { type: 'array', items: { type: 'string' }, description: '全量替换锅具清单' },
+          addCookware: { type: 'array', items: { type: 'string' }, description: '增量新增锅具（如 ["空气炸锅"]）' },
+          removeCookware: { type: 'array', items: { type: 'string' }, description: '增量移除锅具（按关键词匹配）' },
           cookingPreferences: { type: 'array', items: { type: 'string' } },
+          addCookingPreferences: { type: 'array', items: { type: 'string' } },
+          removeCookingPreferences: { type: 'array', items: { type: 'string' } },
           flavorProfile: { type: 'array', items: { type: 'string' } },
+          addFlavorProfile: { type: 'array', items: { type: 'string' } },
+          removeFlavorProfile: { type: 'array', items: { type: 'string' } },
+          memories: { type: 'array', items: { type: 'string' }, description: '全量替换长期记忆与特别要求（如饮食习惯、家人情况、控油要求）' },
+          addMemories: { type: 'array', items: { type: 'string' }, description: '增量新增一条或多条长期记忆' },
+          removeMemories: { type: 'array', items: { type: 'string' }, description: '增量删除记忆' },
+          avoidIngredients: { type: 'array', items: { type: 'string' }, description: '全量替换忌口/过敏原关键词（会自动巡检全部21餐并产生告警）' },
+          addAvoidIngredients: { type: 'array', items: { type: 'string' } },
+          removeAvoidIngredients: { type: 'array', items: { type: 'string' } },
+          pantrySeasonings: { type: 'array', items: { type: 'string' }, description: '全量替换家庭常备调味自查清单' },
+          addPantrySeasonings: { type: 'array', items: { type: 'string' } },
+          removePantrySeasonings: { type: 'array', items: { type: 'string' } },
           verificationPolicy: { type: 'object' },
         },
       },
@@ -563,7 +609,10 @@ export class ServerDietGraphEngine {
         });
       });
     });
-    lines.push('\n■ 家里常备调味自查：食用油、葱、姜、蒜、生抽、蚝油、料酒、玉米淀粉、白胡椒粉、香油、食用盐、肉桂粉、香草精');
+    const pantryList = Array.isArray(this.state.dietaryProfile?.pantrySeasonings) && this.state.dietaryProfile.pantrySeasonings.length > 0
+      ? this.state.dietaryProfile.pantrySeasonings
+      : DEFAULT_PANTRY_SEASONINGS;
+    lines.push(`\n■ 家里常备调味自查：${pantryList.join('、')}`);
     return {
       servings: this.state.servings,
       strategy: this.state.procurementStrategy,
@@ -650,10 +699,15 @@ export class ServerDietGraphEngine {
     const safeIndications = Array.isArray(st.indications) ? st.indications : [];
     const safeCheckedProc = st.checkedProcurement || {};
     const customCatalog = st.customCatalog || {};
+    const dp = st.dietaryProfile || {};
+    const isSingleBurner = dp.singleBurnerMode !== false;
     const activeInds = safeIndications.filter((x) => x && x.active);
     const forbiddenList = activeInds.flatMap((x) =>
       (x.forbiddenKeywords || []).map((kw) => ({ kw, indLabel: x.label })),
     );
+    (Array.isArray(dp.avoidIngredients) ? dp.avoidIngredients : []).forEach((kw) => {
+      if (kw) forbiddenList.push({ kw, indLabel: '忌口/过敏原' });
+    });
 
     const dayOrder = getRotatedDayIndices(startDayIdx);
     const labelDay = (pos) => st.days[dayOrder[pos]]?.dayCn || DAY_META_CN[dayOrder[pos]];
@@ -664,7 +718,7 @@ export class ServerDietGraphEngine {
       day.meals.forEach((meal) => {
         totalMeals++;
         const v = meal.vessel || '';
-        const hasConflict = (v.includes('特氟龙') || v.includes('平底')) && v.includes('雪平锅') && v.includes('同时');
+        const hasConflict = isSingleBurner && (v.includes('特氟龙') || v.includes('平底')) && v.includes('雪平锅') && v.includes('同时');
         if (!hasConflict) singleBurnerSafeCount++;
 
         const fullText = [meal.name, meal.subtitle, ...(meal.steps || [])].join(' ');
@@ -962,11 +1016,30 @@ export class ServerDietGraphEngine {
       case 'updateDietaryProfile': {
         if (!this.state.dietaryProfile) this.state.dietaryProfile = this._clone(DEFAULT_DIETARY_PROFILE);
         const dp = this.state.dietaryProfile;
+        if (typeof args.appName === 'string' && args.appName.trim()) dp.appName = args.appName.trim();
+        if (typeof args.appSubtitle === 'string' && args.appSubtitle.trim()) dp.appSubtitle = args.appSubtitle.trim();
         if (typeof args.healthGoal === 'string' && args.healthGoal.trim()) dp.healthGoal = args.healthGoal.trim();
         if (typeof args.dinnerStandard === 'string' && args.dinnerStandard.trim()) dp.dinnerStandard = args.dinnerStandard.trim();
-        if (Array.isArray(args.cookware)) dp.cookware = args.cookware;
-        if (Array.isArray(args.cookingPreferences)) dp.cookingPreferences = args.cookingPreferences;
-        if (Array.isArray(args.flavorProfile)) dp.flavorProfile = args.flavorProfile;
+        if (typeof args.singleBurnerMode === 'boolean') dp.singleBurnerMode = args.singleBurnerMode;
+
+        if (args.cookware !== undefined || args.addCookware !== undefined || args.removeCookware !== undefined) {
+          dp.cookware = mergeListUpdate(dp.cookware, args.cookware, args.addCookware, args.removeCookware);
+        }
+        if (args.cookingPreferences !== undefined || args.addCookingPreferences !== undefined || args.removeCookingPreferences !== undefined) {
+          dp.cookingPreferences = mergeListUpdate(dp.cookingPreferences, args.cookingPreferences, args.addCookingPreferences, args.removeCookingPreferences);
+        }
+        if (args.flavorProfile !== undefined || args.addFlavorProfile !== undefined || args.removeFlavorProfile !== undefined) {
+          dp.flavorProfile = mergeListUpdate(dp.flavorProfile, args.flavorProfile, args.addFlavorProfile, args.removeFlavorProfile);
+        }
+        if (args.memories !== undefined || args.addMemories !== undefined || args.removeMemories !== undefined) {
+          dp.memories = mergeListUpdate(dp.memories, args.memories, args.addMemories, args.removeMemories);
+        }
+        if (args.avoidIngredients !== undefined || args.addAvoidIngredients !== undefined || args.removeAvoidIngredients !== undefined) {
+          dp.avoidIngredients = mergeListUpdate(dp.avoidIngredients, args.avoidIngredients, args.addAvoidIngredients, args.removeAvoidIngredients);
+        }
+        if (args.pantrySeasonings !== undefined || args.addPantrySeasonings !== undefined || args.removePantrySeasonings !== undefined) {
+          dp.pantrySeasonings = mergeListUpdate(dp.pantrySeasonings || DEFAULT_PANTRY_SEASONINGS, args.pantrySeasonings, args.addPantrySeasonings, args.removePantrySeasonings);
+        }
         if (args.verificationPolicy && typeof args.verificationPolicy === 'object') {
           dp.verificationPolicy = { ...(dp.verificationPolicy || {}), ...args.verificationPolicy };
         }
@@ -979,9 +1052,11 @@ export class ServerDietGraphEngine {
           const lon = Number(args.location.lon);
           if (city && Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
             dp.location = { city, lat: Math.round(lat * 10000) / 10000, lon: Math.round(lon * 10000) / 10000 };
+          } else if (city) {
+            dp.location = { ...(dp.location || {}), city };
           }
         }
-        return '已更新饮食档案与首页方向说明，网页已实时同步';
+        return '已更新饮食档案、偏好与记忆要求，网页已实时同步';
       }
       case 'updateChecklist': {
         const target = args.target;
@@ -1070,7 +1145,7 @@ export class ServerDietGraphEngine {
           if (found) { targetMeal = found; break; }
         }
         if (!targetMeal) throw new Error(`未找到餐次 ${mealId || (args.dayKey + '-' + args.slot)}`);
-        const normalizedRef = validateDishUpdate(targetMeal, args);
+        const normalizedRef = validateDishUpdate(targetMeal, args, this.state.dietaryProfile);
         if (args.name) targetMeal.name = args.name;
         if (args.calShort) targetMeal.calShort = args.calShort;
         if (args.subtitle !== undefined) targetMeal.subtitle = args.subtitle;

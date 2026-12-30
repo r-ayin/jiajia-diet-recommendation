@@ -4,7 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { ServerDietGraphEngine } from './engine.mjs';
-import { getWeatherAndSeason } from './weather-season.mjs';
+import { getWeatherAndSeason, resolveCityLocation } from './weather-season.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8096);
@@ -224,7 +224,12 @@ async function handleMcpToolCall(name, args = {}) {
       return { ...res, ...(res.ok ? engine.getState() : {}) };
     }
     default: {
-      const res = engine.applyPatch([{ tool: name, args: args || {} }]);
+      let nextArgs = args || {};
+      if (name === 'updateDietaryProfile' && nextArgs.location && typeof nextArgs.location === 'object' && nextArgs.location.city) {
+        const resolved = await resolveCityLocation(nextArgs.location);
+        nextArgs = { ...nextArgs, location: resolved };
+      }
+      const res = engine.applyPatch([{ tool: name, args: nextArgs }]);
       if (!res.ok) return res;
       const shouldInjectWeather = name === 'upsertDish' || name === 'swapIngredient' || name === 'updateDietaryProfile';
       const weatherAndSeason = shouldInjectWeather ? await getSafeCompactWeatherContext() : null;
@@ -279,7 +284,7 @@ async function handleMcpRpc(req, res, pathToken = '') {
         serverInfo: { name: 'jiajia-meals-mcp', title: '佳佳家的饭 MCP', version: '5.8.0' },
         instructions: [
           '本服务是家庭饮食看板「佳佳家的饭」的实时后端；所有写入操作都会持久化并通过 SSE 秒级同步到已打开的网页。',
-          '1. 在修改菜单或推荐菜品前，务必先调用 getDietaryProfile、getState 或 queryMeals（返回值已自动附带所在城市实时天气、未来7天降温/冰点预警、24节气及当季「以食养身」建议 weatherAndSeason；如需强制刷新可单独调用 getWeatherAndSeason），优先用当季食材顺时养身并提前应对温度变化。',
+          '1. 在修改菜单或推荐菜品前，务必先调用 getDietaryProfile、getState 或 queryMeals（已自动附带实时天气、降温/冰点预警、24节气及当季养身建议 weatherAndSeason）。用户可以通过 updateDietaryProfile 完整或增量编辑全部个人信息（appName/appSubtitle/city/healthGoal/dinnerStandard/cookware/cookingPreferences/flavorProfile/memories/avoidIngredients/pantrySeasonings/singleBurnerMode/verificationPolicy，支持 add*/remove* 增量增删）。',
           '2. 新增或替换菜品时，必须先联网校对真实的小红书（xiaohongshu.com/explore/...）或 YouTube（youtube.com/watch?v=... / youtube.com/shorts/... / youtu.be/...）食谱，并传入 xhsRef（或 sourceRef），严禁编造标题、作者或链接。',
           '3. 严守同烹饪方式与同锅具原则（烤≠蒸≠煎≠电饭煲）：原食谱为烤箱/空气炸锅做法的，绝不允许改成蒸、煎或电饭煲；尽量不蒸鱼、蒸肉。',
           '4. 食材表 ingredients、4–6 步详细灶台级步骤 steps 与原食谱按人数换算后的比例必须 100% 一致，零幽灵配料；文案保持成品化日常表达，禁止过程性或修改日志词。',
